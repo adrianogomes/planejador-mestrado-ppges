@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Planejador do Mestrado · PPGES</title>
+  <meta name="description" content="Monte o plano de estudos do Mestrado Profissional em Engenharia de Software e simule a integralização dos créditos.">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try { var t = localStorage.getItem('ppges-planejador:tema'); if (t === '"claro"') document.documentElement.dataset.theme = 'light'; if (t === '"escuro"') document.documentElement.dataset.theme = 'dark'; } catch (e) {}
+  </script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234c4fd6'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8h-4' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="topo">
+    <div class="topo-interno">
+      <div class="marca">
+        <span class="logo" aria-hidden="true">P</span>
+        <div>
+          <h1>Planejador do Mestrado</h1>
+          <p>PPGES · Mestrado Profissional em Engenharia de Software</p>
+        </div>
+      </div>
+
+      <nav class="acoes" aria-label="Ações do plano">
+        <span class="salvo" id="indicador-salvo" title="O plano é salvo sozinho neste navegador">Salvo neste navegador</span>
+        <button type="button" class="btn" data-acao="salvar-arquivo" title="Baixar o plano como arquivo .json, para guardar ou abrir em outro computador">Baixar arquivo</button>
+        <details class="menu">
+          <summary class="btn btn-primario"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>Exportar<svg class="ic-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></summary>
+          <div class="menu-lista" role="group" aria-label="Exportar">
+            <button type="button" data-acao="pdf"><strong>PDF</strong><small>Para imprimir ou enviar ao orientador</small></button>
+            <button type="button" data-acao="csv"><strong>Planilha (CSV)</strong><small>Abre no Excel</small></button>
+          </div>
+        </details>
+        <details class="menu">
+          <summary class="btn btn-icone" aria-label="Mais opções" title="Mais opções"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></summary>
+          <div class="menu-lista" role="group" aria-label="Mais opções">
+            <button type="button" data-acao="abrir"><strong>Abrir arquivo do plano</strong><small>Um .json baixado antes</small></button>
+            <button type="button" data-acao="tema" id="botao-tema"><strong>Tema</strong><small id="tema-nome">Automático</small></button>
+            <button type="button" data-acao="regras"><strong>Regras do programa</strong><small>Ver ou ajustar as regras usadas</small></button>
+            <button type="button" data-acao="novo-plano" class="menu-perigo"><strong>Começar novo plano</strong><small>Apaga o plano deste navegador</small></button>
+          </div>
+        </details>
+        <input type="file" id="arquivo-plano" accept=".json,application/json" hidden>
+      </nav>
+    </div>
+  </header>
+
+  <div id="faixa-regras" class="faixa" hidden>
+    <span>Este plano usa <strong>regras personalizadas</strong>, diferentes das oficiais.</span>
+    <button type="button" class="btn btn-pequeno" data-acao="regras">Ver regras</button>
+  </div>
+
+  <main id="conteudo" class="layout">
+    <div class="coluna">
+      <p class="aviso-topo" role="note">Ferramenta não oficial, que pode conter erros. Confira sempre as normas do Programa de Pós-Graduação. <a href="#aviso-legal">Leia o aviso</a>.</p>
+      <section class="cartao" id="sec-aluno" aria-labelledby="t-aluno">
+        <header class="cartao-topo">
+          <h2 id="t-aluno"><button type="button" class="recolher" data-acao="alternar-aluno" aria-expanded="true" aria-controls="aluno"><svg class="recolher-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>Dados do aluno</button></h2>
+          <p class="dica" id="resumo-aluno" hidden></p>
+        </header>
+        <div id="aluno"></div>
+      </section>
+
+      <section class="cartao" id="sec-disciplinas" aria-labelledby="t-disc">
+        <header class="cartao-topo">
+          <h2 id="t-disc"><span class="ponto cat-disc"></span>Disciplinas</h2>
+          <p class="dica" id="dica-disc"></p>
+        </header>
+        <div id="disciplinas"></div>
+      </section>
+
+      <section class="cartao" id="sec-estagio" aria-labelledby="t-est">
+        <header class="cartao-topo">
+          <h2 id="t-est"><span class="ponto cat-est"></span><span id="nome-estagio">Estágio de Docência</span></h2>
+          <p class="dica" id="dica-est"></p>
+        </header>
+        <div id="estagio"></div>
+      </section>
+
+      <section class="cartao" id="sec-seminario" aria-labelledby="t-sem">
+        <header class="cartao-topo">
+          <h2 id="t-sem"><span class="ponto cat-sem"></span><span id="nome-seminario">Seminário de Andamento</span></h2>
+          <p class="dica" id="dica-sem"></p>
+        </header>
+        <div id="seminarios"></div>
+      </section>
+
+      <section class="cartao" id="sec-producoes" aria-labelledby="t-prod">
+        <header class="cartao-topo">
+          <h2 id="t-prod"><span class="ponto cat-prod"></span>Produções científicas e tecnológicas</h2>
+          <p class="dica" id="dica-prod"></p>
+        </header>
+        <div id="producoes"></div>
+      </section>
+
+      <section class="cartao" id="sec-requisitos" aria-labelledby="t-req">
+        <header class="cartao-topo">
+          <h2 id="t-req">Outros requisitos para o título</h2>
+          <p class="dica">Informe o semestre previsto ou marque como concluído.</p>
+        </header>
+        <div id="requisitos"></div>
+      </section>
+    </div>
+
+    <aside class="painel" id="painel" aria-label="Situação dos requisitos"></aside>
+  </main>
+
+  <footer class="rodape">
+    <div class="aviso-legal" id="aviso-legal">
+      <strong>Aviso importante</strong>
+      <p id="aviso-legal-texto"></p>
+    </div>
+    <p>Seus dados ficam só neste navegador. <span id="versao-regras"></span></p>
+  </footer>
+
+  <div id="impressao" aria-hidden="true"></div>
+
+  <dialog id="dlg-regras" class="dialogo" aria-labelledby="t-regras">
+    <div class="dialogo-topo">
+      <h2 id="t-regras">Regras do programa</h2>
+      <button type="button" class="btn btn-icone btn-fantasma" data-regras="fechar" aria-label="Fechar">✕</button>
+    </div>
+    <div class="abas" role="tablist">
+      <button type="button" role="tab" data-aba="producao" aria-selected="true">Produções</button>
+      <button type="button" role="tab" data-aba="catalogo" aria-selected="false">Disciplinas</button>
+      <button type="button" role="tab" data-aba="limites" aria-selected="false">Limites gerais</button>
+      <button type="button" role="tab" data-aba="json" aria-selected="false">JSON</button>
+    </div>
+    <div class="dialogo-corpo" id="regras-corpo"></div>
+    <div class="dialogo-erros" id="regras-erros" role="alert"></div>
+    <div class="dialogo-rodape">
+      <div class="grupo-botoes">
+        <button type="button" class="btn btn-fantasma" data-regras="restaurar">Restaurar oficiais</button>
+        <button type="button" class="btn btn-fantasma" data-regras="importar">Importar arquivo</button>
+        <input type="file" id="arquivo-regras" accept=".json,.js,application/json,text/javascript" hidden>
+      </div>
+      <div class="grupo-botoes">
+        <button type="button" class="btn" data-regras="baixar-json">Baixar .json</button>
+        <button type="button" class="btn" data-regras="baixar-js" title="Arquivo para substituir data/regras.js no site">Baixar regras.js</button>
+        <button type="button" class="btn btn-primario" data-regras="aplicar">Aplicar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-pdf" class="dialogo dialogo-pequeno" aria-labelledby="t-pdf">
+    <div class="dialogo-topo">
+      <h2 id="t-pdf">Gerar PDF do plano</h2>
+      <button type="button" class="btn btn-icone btn-fantasma" data-pdf="fechar" aria-label="Fechar">✕</button>
+    </div>
+    <p class="dica" style="padding: 0 20px;">Como agrupar os componentes no documento?</p>
+    <div class="opcoes-pdf">
+      <label class="opcao-pdf"><input type="radio" name="agrupamento" value="semestre" checked><span><strong>Por semestre</strong><small>Uma tabela para cada semestre do curso, na ordem em que serão cursados.</small></span></label>
+      <label class="opcao-pdf"><input type="radio" name="agrupamento" value="categoria"><span><strong>Por categoria</strong><small>Grupo I, Grupo II, Grupo III, Grupo IV, Estágio, Seminários e Produções, com o mínimo de cada um.</small></span></label>
+    </div>
+    <div class="dialogo-rodape">
+      <span class="dica">Na janela de impressão, escolha “Salvar como PDF”.</span>
+      <div class="grupo-botoes">
+        <button type="button" class="btn btn-fantasma" data-pdf="fechar">Cancelar</button>
+        <button type="button" class="btn btn-primario" data-pdf="gerar">Gerar PDF</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="aviso-rapido" class="toast" role="status" aria-live="polite"><span id="aviso-texto"></span><button type="button" class="toast-acao" id="aviso-acao" hidden></button></div>
+  <p id="status-leitor" class="so-leitor" role="status" aria-live="polite"></p>
+  <div class="barra-resumo" id="barra-resumo" hidden></div>
+
+  <script src="data/regras.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/exportar.js"></script>
+  <script src="js/editor-regras.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

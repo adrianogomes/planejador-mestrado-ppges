@@ -1,0 +1,12 @@
+{
+  "v1": {
+    "branch": "prototype/version-1",
+    "commit": "9743b426b60723ed84f921be55fda05428f71760",
+    "data": "2026-12-23T14:42:18-03:00"
+  },
+  "v2": {
+    "branch": "prototype/version-2",
+    "commit": "2218c1568c7610c8370962e8ab7ce85899cbdf13",
+    "data": "2026-12-23T14:42:01-03:00"
+  }
+}

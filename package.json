@@ -1,5 +1,8 @@
 {
   "name": "planejador-mestrado-ppges",
   "private": true,
-  "scripts": { "test": "node --test tests/engine.test.mjs" }
+  "scripts": {
+    "test": "node --test v1/tests/engine.test.mjs v2/tests/engine.test.mjs",
+    "atualizar-versoes": "node scripts/atualizar-versoes.mjs"
+  }
 }
