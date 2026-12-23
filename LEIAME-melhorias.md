@@ -14,3 +14,20 @@
 - Abas de grupo sem o nome "Grupo III" repetido, com aria-pressed para leitores de tela.
 - Leitor de tela anuncia só um resumo curto, não o painel inteiro a cada tecla.
 - Contraste ajustado para o nível AA (textos cinza, avisos, bordas dos campos), no tema claro e no escuro.
+
+# IN III atualizada (produções que valem créditos)
+
+- Produções organizadas em capítulos e categorias do Anexo I, com tetos em cada nível e bônus por item.
+- Cadastro de produção em dois níveis (capítulo e categoria) e campos conforme a categoria: classe e Qualis, fatores, base e bônus, horas de extensão, edição e critérios do WPIES.
+- Painel mostra o uso de cada teto (capítulo, teto compartilhado, categoria e seção).
+- Estágio em docência fica fora do teto de 12 das produções.
+- Planos antigos são convertidos ao abrir, com aviso e botão "Já revisei" em cada produção convertida.
+- Códigos: Engenharia de Software Adversarial AL5175, Estágio em Docência AL5148, Seminário de Andamento AL5178.
+
+# Ajustes de usabilidade (12/2026)
+
+- Créditos por semestre, no painel: tocar num semestre mostra tudo o que cai nele (disciplinas, estágio, seminário, produções e etapas do título).
+- Painel diz em que semestre o plano termina e se está no prazo, ou quantos requisitos ainda faltam.
+- Produções ficam numa linha cada (título, categoria, semestre, situação, quanto vale e quanto conta, e o teto que cortou). Editar abre o formulário de sempre; produção nova já abre.
+- Selo da produção: "vale 1 · conta 0" quando um teto corta.
+- "x cr" virou "x créditos" em toda a tela e no PDF.
