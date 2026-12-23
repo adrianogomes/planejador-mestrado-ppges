@@ -662,3 +662,10 @@ body[data-modo="atual"] .painel-modo { color: var(--texto-2); }
 #sec-aluno.recolhido .cartao-topo { margin-bottom: 0; }
 #resumo-aluno { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .recolher-seta { transition: none; } }
+
+/* ---------- Ícone do Exportar ---------- */
+.menu > summary .ic, .menu > summary .ic-seta { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.menu > summary .ic { width: 17px; height: 17px; margin-left: -2px; }
+.menu > summary .ic-seta { width: 14px; height: 14px; margin-right: -4px; opacity: .8; transition: transform .15s; }
+.menu[open] > summary .ic-seta { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .menu > summary .ic-seta { transition: none; } }
