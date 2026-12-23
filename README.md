@@ -1,22 +1,38 @@
-# Planejador do Mestrado
+<div align="center">
 
-[![Site](https://img.shields.io/badge/site-GitHub%20Pages-2ea44f)](https://adrianogomes.github.io/planejador-mestrado-ppges/)
-[![Testes](https://img.shields.io/badge/testes-146%20passando-brightgreen)](#testes)
-![HTML, CSS e JavaScript](https://img.shields.io/badge/HTML%20%C2%B7%20CSS%20%C2%B7%20JS-sem%20depend%C3%AAncias-blue)
-![Dados no navegador](https://img.shields.io/badge/dados-s%C3%B3%20no%20navegador-informational)
+<h1>Planejador do Mestrado</h1>
+
+<p><strong>Monte o plano de estudos do mestrado e veja, a cada mudança, quantos créditos faltam e em que semestre você integraliza.</strong></p>
+
+<p>
+  <a href="https://adrianogomes.github.io/planejador-mestrado-ppges/"><img alt="Site no GitHub Pages" src="https://img.shields.io/badge/site-no%20ar-2ea44f?style=for-the-badge&logo=githubpages&logoColor=white"></a>
+  <a href="#testes"><img alt="146 testes passando" src="https://img.shields.io/badge/testes-146%20passando-brightgreen?style=for-the-badge"></a>
+</p>
+
+<p>
+  <img alt="HTML5" src="https://img.shields.io/badge/HTML5-E34F26?style=flat-square&logo=html5&logoColor=white">
+  <img alt="CSS3" src="https://img.shields.io/badge/CSS3-1572B6?style=flat-square&logo=css3&logoColor=white">
+  <img alt="JavaScript sem frameworks" src="https://img.shields.io/badge/JavaScript-sem%20frameworks-F7DF1E?style=flat-square&logo=javascript&logoColor=black">
+  <img alt="Node.js 18 ou mais recente para os testes" src="https://img.shields.io/badge/Node.js-18%2B%20(testes)-339933?style=flat-square&logo=nodedotjs&logoColor=white">
+  <img alt="node:test" src="https://img.shields.io/badge/node%3Atest-sem%20depend%C3%AAncias-5FA04E?style=flat-square&logo=nodedotjs&logoColor=white">
+  <img alt="GitHub Pages" src="https://img.shields.io/badge/GitHub%20Pages-hospedagem-222222?style=flat-square&logo=githubpages&logoColor=white">
+  <img alt="Dados só no navegador" src="https://img.shields.io/badge/dados-s%C3%B3%20no%20navegador-0A66C2?style=flat-square">
+</p>
+
+<p>
+  <a href="https://adrianogomes.github.io/planejador-mestrado-ppges/"><strong>Acessar o site</strong></a> ·
+  <a href="https://adrianogomes.github.io/planejador-mestrado-ppges/v1/">Versão 1</a> ·
+  <a href="https://adrianogomes.github.io/planejador-mestrado-ppges/v2/">Versão 2</a> ·
+  <a href="#como-rodar-localmente">Rodar localmente</a>
+</p>
+
+</div>
 
 > **Ferramenta não oficial.** Pode conter erros e não substitui a conferência das normas do programa de pós-graduação. Leia o [aviso importante](#aviso-importante).
 
-Aplicação web para alunos de um mestrado profissional em Engenharia de Software montarem o **plano de estudos** e **simularem a integralização dos créditos**: disciplinas, estágio de docência, seminários de andamento, produções que valem créditos e as etapas do título (proficiência, qualificação, defesa e entrega do volume).
-
-O planejador mostra, a cada mudança, quantos créditos o plano soma, o que ainda falta e em que semestre o aluno integraliza. Não há servidor nem cadastro: o plano fica salvo no navegador de quem usa.
-
-**Acesse:** https://adrianogomes.github.io/planejador-mestrado-ppges/
-
-![Página inicial: escolha entre a versão 1 e a versão 2](docs/img/01-inicio.png)
-
 ## Sumário
 
+- [Sobre o projeto](#sobre-o-projeto)
 - [Duas versões, a mesma conta](#duas-versões-a-mesma-conta)
 - [Telas](#telas)
 - [Funcionalidades](#funcionalidades)
@@ -28,6 +44,14 @@ O planejador mostra, a cada mudança, quantos créditos o plano soma, o que aind
 - [Privacidade](#privacidade)
 - [Aviso importante](#aviso-importante)
 - [Autoria](#autoria)
+
+## Sobre o projeto
+
+Aplicação web para alunos de um mestrado profissional em Engenharia de Software montarem o **plano de estudos** e **simularem a integralização dos créditos**: disciplinas, estágio de docência, seminários de andamento, produções que valem créditos e as etapas do título (proficiência, qualificação, defesa e entrega do volume).
+
+O planejador mostra, a cada mudança, quantos créditos o plano soma, o que ainda falta e em que semestre o aluno integraliza. Não há servidor nem cadastro: o plano fica salvo no navegador de quem usa.
+
+![Página inicial: escolha entre a versão 1 e a versão 2](docs/img/01-inicio.png)
 
 ## Duas versões, a mesma conta
 
