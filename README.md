@@ -8,7 +8,7 @@ Aplicação estática para alunos do Mestrado Profissional em Engenharia de Soft
 
 - Disciplinas do catálogo da IN II, agrupadas nos Grupos I a IV, com semestre e situação (planejada, cursando, aprovada, aproveitada, reprovada). Disciplinas fora do catálogo entram como "Outra disciplina".
 - Estágio de Docência e Seminário de Andamento com créditos informados pelo aluno. No seminário, as horas certificadas viram créditos (1 a cada 15 h).
-- Produções científicas e tecnológicas livres (título e descrição), classificadas por **tipo**, e cada tipo dentro de um **grupo**. Há limites por tipo (itens e créditos), por grupo e no total.
+- Produções e atividades pela **IN III (12/2026), Anexo I**: cada produção tem uma **categoria** dentro de um **capítulo** (Pesquisa publicada, Artefatos técnicos, Extensão, WPIES, Atividades vinculadas ao PPGES). O valor sai da classe, do Qualis, dos fatores, da base e dos bônus, das horas ou da edição, e há tetos por seção, categoria, teto comum entre categorias, capítulo e no total (12).
 - Cartões dos Grupos I e II em laranja enquanto faltam os 4 créditos mínimos e em verde quando o mínimo é atingido.
 - Link "ver ementa" em cada disciplina. As ementas ficam no campo `ementa` do catálogo em `data/regras.js` e podem ser editadas na tela Regras.
 - Painel com cada requisito em verde ou vermelho, composição dos créditos e créditos por semestre.
@@ -26,8 +26,8 @@ Aplicação estática para alunos do Mestrado Profissional em Engenharia de Soft
 | Pelo menos 4 créditos no Grupo I e 4 no Grupo II | IN II, Seção I, 1, i e ii |
 | Estágio de Docência: 1 a 4 créditos, com dispensa possível | IN II, Seção I, 1, iv; IN VI, Art. 5º |
 | Seminário de Andamento: 1 a 4 créditos, até 4 edições, sem aproveitamento | IN II, Seção I, 1, v; IN IX; IN VI, Art. 4º |
-| Produções: até 12 créditos | IN III, item 7 |
-| Produção tecnológica: 1 por categoria, até 4 créditos | IN III, item 5, parágrafo único |
+| Produções: até 12 créditos no total; o estágio em docência fica fora desse teto | IN III, Art. 4º; Anexo I, Arts. 7º e 20 |
+| Créditos e tetos por capítulo, categoria, seção e item, bônus só com base, maior pontuação por discente | IN III, Anexo I, Arts. 5º a 28 |
 | Aproveitamento de disciplinas: até 24 créditos | IN VI, Arts. 2º e 3º |
 | Publicação Qualis A1 a A4 ou produção tecnológica relevante | IN IV, item 7, VI |
 | Proficiência, qualificação, defesa e entrega do volume | Regimento, Art. 19, III a VI |
@@ -36,12 +36,13 @@ Aplicação estática para alunos do Mestrado Profissional em Engenharia de Soft
 ### Suposições
 
 1. Créditos acima do mínimo nos Grupos I e II contam para os 4 de "qualquer grupo" e depois para os 10 restantes. Por isso a verificação usa "Grupo I ≥ 4, Grupo II ≥ 4 e disciplinas ≥ 12".
-2. O Anexo I da IN III (categorias e pontuação das produções) não foi publicado. Os grupos e tipos de produção em `data/regras.js` são **um exemplo editável**. O grupo "Outros engajamentos" não está previsto nas INs.
+2. As produções seguem a IN III atualizada (12/2026) e o Anexo I. Onde a norma não fecha um ponto (21 casos, como o estágio fora do teto de 12 ou o "Outros" do Qualis internacional), o tratamento adotado está marcado com `ambiguidade` em `data/regras.js`.
 3. "4 níveis superiores" (IN IV) foi lido como Qualis A1 a A4.
 4. A dispensa de estágio (IN VI, Art. 5º) atende o requisito sem somar créditos. O Regimento (Art. 19, II) pede "no mínimo 1 crédito", então este ponto merece esclarecimento do Conselho.
-5. Os créditos que passam de um limite não contam. A ordem é por semestre: as produções mais antigas são contabilizadas primeiro.
+5. Os créditos que passam de um teto não contam. A ordem é por semestre: as produções mais antigas são contabilizadas primeiro. O total não depende da ordem; ela só decide qual item aparece cortado.
+8. Planos salvos com o formato antigo de produções (campo `tipo`) são convertidos ao abrir e marcados para revisão.
 6. As ementas são um resumo dos tópicos publicados no site do PPGES, não o texto oficial. Seis disciplinas da IN II não têm ementa no site: Computação em Nuvem, Engenharia de Software Seguro, Laboratório de Análise Crítica, Escrita e Revisão de Artigos, Laboratório de Engenharia de Software Aplicada em Negócios I e II, e Tópicos em Aprendizado Profundo.
-7. O catálogo usa um id interno por disciplina, porque a IN II repete o código AL5130 e tem uma disciplina sem código.
+7. O catálogo usa um id interno por disciplina, porque a IN II repete o código AL5130. Engenharia de Software Adversarial passou a ter o código AL5175; planos com o id antigo `ES-ADVERSARIAL` abrem normalmente (campo `idsAntigos`).
 
 ## Como editar as regras
 
@@ -52,28 +53,28 @@ Duas formas de editar:
 1. **Pelo app:** clique na engrenagem, ajuste e clique em **Baixar regras.js**. Substitua o arquivo `data/regras.js` do site por ele. Clicar em **Aplicar** só muda as regras no seu navegador (aparece um aviso de "regras personalizadas").
 2. **No arquivo:** edite `data/regras.js` em qualquer editor de texto.
 
-### Produções: grupos, tipos e créditos
+### Produções: capítulos, categorias e tetos (IN III, Anexo I)
 
 ```json
 {
-  "id": "tecnologica",
-  "nome": "Produção tecnológica",
-  "maxCreditos": 4,
-  "tipos": [
-    { "id": "software", "nome": "Software / aplicativo", "maxItens": 1, "maxCreditos": null,
-      "creditos": { "modo": "editavel", "padrao": 2, "min": 1, "max": 4 } },
-    { "id": "relatorio-tecnico", "nome": "Relatório técnico", "maxItens": 1,
-      "creditos": { "modo": "fixo", "valor": 1 } },
-    { "id": "artigo-periodico", "nome": "Artigo em periódico", "qualis": true, "contaPublicacao": true,
-      "creditos": { "modo": "qualis", "tabela": { "A1": 6, "A2": 5, "A3": 4, "A4": 3 } } }
+  "tetoGlobal": 12,
+  "estagioContaNoTeto": false,
+  "capitulos": [
+    { "id": "ppges", "nome": "Atividades vinculadas ao PPGES", "teto": 4,
+      "tetosCompartilhados": [ { "id": "projeto-experiencia", "categorias": ["projeto", "experiencia"], "teto": 2 } ],
+      "categorias": [
+        { "id": "mentoria", "nome": "Mentoria acadêmica", "calculo": "classe", "acumulo": "soma", "teto": 1,
+          "classes": [ { "id": "mentoria", "nome": "Mentoria de graduação / iniciação científica", "creditos": 1 } ] }
+      ] }
   ]
 }
 ```
 
-- `maxCreditos` / `maxItens`: `null` significa sem limite.
-- `creditos.modo`: `editavel` (o aluno digita, entre `min` e `max`), `fixo` (sempre `valor`) ou `qualis` (valor pela `tabela`).
-- `qualis: true` mostra o campo Qualis. `contaPublicacao: true` faz o tipo valer para o requisito de publicação da defesa.
-- Os ids de tipo ficam gravados nos planos dos alunos. Evite mudar o id de um tipo que já está em uso.
+- `calculo`: `classe` (uma classe, com `porQualis` e `fatores` no artigo), `baseBonus` (maior base até `tetoBase`, bônus até `tetoBonus`), `cumulativo` (classes somam), `horas` (blocos de `horasPorCredito`), `edicao` (critérios por edição), `conselho` (estimativa) ou `externo` (lançado em outro componente).
+- `acumulo`: `soma`, `maior` (só o item de maior pontuação conta) ou `curso` (horas e edições).
+- Tetos: `secoes[].teto`, `teto` da categoria, `tetosCompartilhados`, `teto` do capítulo e `tetoGlobal`. `null` significa sem teto.
+- A hierarquia completa, as 21 ambiguidades e os casos de teste estão na especificação usada nesta versão; os casos ficam em `tests/casos-in3.json`.
+- Os ids de categoria e de classe ficam gravados nos planos dos alunos. Evite mudar um id que já está em uso.
 
 ## Publicar no GitHub Pages
 
