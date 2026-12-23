@@ -368,7 +368,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px
 .cat details { grid-column: 1 / -1; font-size: 14px; color: var(--mute); }
 .cat summary { cursor: pointer; color: var(--teal); font-weight: 600; width: max-content; min-height: 32px; display: flex; align-items: center; }
 .cat .ja { font-size: 13px; font-weight: 700; color: var(--ok); }
-.grupo-tit { font-size: 15px; font-weight: 800; margin: 6px 0 -2px; }
+#lista-cat { display: grid; gap: 8px; }
+.grupo-tit { font-size: 15px; font-weight: 800; line-height: 1.3; margin: 14px 0 0; }
+.grupo-tit:first-child { margin-top: 0; }
 .opcoes { display: grid; gap: 8px; }
 .opcoes label { display: flex; gap: 10px; align-items: center; border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; cursor: pointer; min-height: 48px; }
 .opcoes label:has(input:checked) { border-color: var(--teal); background: color-mix(in srgb, var(--teal) 8%, var(--card)); }
