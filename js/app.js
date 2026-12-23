@@ -352,7 +352,7 @@ function cartao(it, arrastar) {
   const conta = info.conta;
   const vale = conta && info.contabilizado < c ? ` · conta ${fmt(info.contabilizado)}` : '';
   const tag = kind === 'disc' ? tagGrupo(o.grupo || R.disciplinas.grupoOutras) : kind === 'prod' ? tagProd(o) : tagTipo(kind);
-  const crTxt = sit.dispensa ? 'dispensa' : `${fmt(c)} cr${vale}`;
+  const crTxt = sit.dispensa ? 'dispensa' : `${cr(c)}${vale}`;
   const alerta = (info.avisos || []).filter((a) => a !== 'Sem semestre definido');
   const nomeSit = sit.nome.replace(' / cancelada', '');
   return `<li><button type="button" class="cartao ${sit.conta ? '' : 'nao-conta'}" data-act="editar" data-kind="${kind}" data-id="${esc(it.id)}" ${drag} aria-label="${esc(nomeItem(kind, o))}, ${esc(crTxt)}, ${esc(nomeSit)}. Editar">
@@ -548,7 +548,7 @@ function formItem(kind, o) {
   return '';
 }
 const marcado = (lista, id) => (lista || []).includes(id) ? 'checked' : '';
-const crTxtCurto = (n) => `${fmt(n)} cr`;
+const crTxtCurto = (n) => cr(n);
 const valorOpcao = (x) => x.porQualis ? `${Object.entries(x.porQualis).map(([q, v]) => `${q} ${fmt(v)}`).join(', ')}; demais ${fmt(x.outros)}` : x.fator != null ? `× ${fmt(x.fator)}` : crTxtCurto(x.creditos);
 function caixas(nome, itens, sel, tipo = 'checkbox') {
   return `<div class="opcoes">${itens.map((x) => `<label><input type="${tipo}" name="${nome}" value="${esc(x.id)}" ${marcado(sel, x.id)}><span>${esc(x.nome)}<small>${esc(valorOpcao(x))}${x.fonte ? ` · ${esc(x.fonte)}` : ''}</small></span></label>`).join('')}</div>`;
@@ -956,7 +956,7 @@ function resumoTexto() {
   l.push(pend.length ? `O que falta:\n${pend.join('\n')}` : 'Nada pendente.');
   for (const s of linhasPorSemestre()) {
     l.push('', s.titulo);
-    l.push(...(s.itens.length ? s.itens.map((i) => `- ${i.nome} (${[i.cr && `${i.cr} cr`, i.det].filter(Boolean).join(', ')})`) : ['- nada planejado']));
+    l.push(...(s.itens.length ? s.itens.map((i) => `- ${i.nome} (${[i.cr && (i.cr === 'dispensa' ? i.cr : `${i.cr} ${i.cr === '1' ? 'crédito' : 'créditos'}`), i.det].filter(Boolean).join(', ')})`) : ['- nada planejado']));
   }
   l.push('', 'Gerado pelo planejador não oficial. Confira com a secretaria e as normas do programa.');
   return l.join('\n');
