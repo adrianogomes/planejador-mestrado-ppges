@@ -1,16 +1,46 @@
-# Melhorias de usabilidade do planejador (versão 1.1)
+# Planejador do mestrado · versão 2 (protótipo)
 
-## O que mudou
-- Painel diz o que falta, com um botão que leva à seção certa (Escolher, Planejar, Definir).
-- Status honesto: "Total atingido, mas falta cumprir requisitos" quando os créditos fecham e ainda falta algo.
-- Créditos e etapas do título (qualificação, defesa) contados à parte.
-- Primeiro acesso: "Seu plano está vazio" com o botão "Escolher disciplinas", em vez de 11 erros.
-- "Todo o plano / Só o concluído" fica dentro do painel, com uma frase explicando.
-- Topo enxuto: Baixar arquivo, Exportar e Mais opções. Regras, Tema e "Começar novo plano" foram para o menu.
-- Indicador "Salvo neste navegador às HH:MM" e lembrete de baixar o arquivo.
-- Novo item entra no último semestre que o aluno escolheu, não sempre no 1º.
-- Remover qualquer item mostra "Desfazer" por 7 segundos.
-- No celular: barra fixa no rodapé com créditos e pendências; créditos voltam a aparecer no catálogo.
-- Abas de grupo sem o nome "Grupo III" repetido, com aria-pressed para leitores de tela.
-- Leitor de tela anuncia só um resumo curto, não o painel inteiro a cada tecla.
-- Contraste ajustado para o nível AA (textos cinza, avisos, bordas dos campos), no tema claro e no escuro.
+Uma nova interface para o planejador do PPGES, feita do zero em volta de como o aluno pensa: **o plano por semestre e o que falta para integralizar**.
+
+## O que tem de novo
+
+- **Placar no topo**: quantos créditos de 24, com a barra dividida em disciplinas, estágio, seminário e produções, e os mínimos do Grupo I, Grupo II e disciplinas.
+- **O que falta**: cada pendência vira uma frase com um botão que leva direto à solução (ex.: "Faltam 4 créditos no Grupo I" abre o catálogo já filtrado no Grupo I). Mostra 4 por vez.
+- **Quadro por semestre**: uma coluna por semestre, com créditos de cada um, selo "Agora" e "Fora do prazo". Toque num item para mudar situação ou semestre; no computador dá para arrastar entre colunas.
+- **Adicionar num só lugar**: catálogo com busca, filtro por grupo e ementa; estágio, seminário (horas viram créditos) e produções (Qualis, créditos e limites do tipo).
+- **Marcos do curso**: proficiência, qualificação, defesa e volume, com semestre previsto ou "já concluí". A publicação para a defesa é calculada pelas produções.
+- **Exemplo navegável**: quem abre pela primeira vez vê um plano de exemplo (não é salvo) e um botão "Começar o meu plano", que pede só ingresso, quantos semestres e o nome.
+- **Desfazer** por 8 segundos em toda mudança, indicador "Salvo neste navegador às 14:32", confirmações dentro da tela (sem `confirm()`).
+- **Todo o plano / Só o concluído** continua, com uma frase dizendo o que entra na conta.
+- **Salvar ou abrir**: arquivo .json, planilha .csv, resumo em texto para o orientador, impressão/PDF e "colar um plano". Abre arquivos da versão 1.
+- Celular primeiro: folhas que sobem de baixo, barra fixa com o total, alvos de toque de 44 px, contraste AA nos temas claro e escuro.
+- Botão de claro e escuro no topo (lua ou sol). Abre no modo claro e guarda a escolha no navegador.
+- Três paletas de cores: Suave (padrão, clara e neutra), Névoa (azul acinzentada) e Original (a primeira, mais forte). Troque em Mais opções > Cores da página ou na faixa do exemplo. A escolha fica guardada no navegador.
+
+## O que não mudou
+
+- `js/engine.js` e `data/regras.js` são **os mesmos arquivos da versão 1**: as contas são idênticas. Os 13 testes passam (`npm test`).
+- O plano fica na mesma chave do navegador (`ppges-planejador:plano:v1`), então quem já usa a v1 no mesmo endereço vê o próprio plano na v2.
+- O editor de regras da coordenação ficou de fora da tela do aluno. As regras continuam em `data/regras.js`.
+
+## Arquivos
+
+```
+index.html        página única
+css/estilo.css    visual (temas claro e escuro, impressão)
+js/app.js         telas e eventos da v2
+js/engine.js      motor da v1, sem mudança
+data/regras.js    regras da v1, sem mudança
+tests/            testes do motor (node --test)
+```
+
+## Como testar
+
+Descompacte e abra `index.html` no navegador, ou publique a pasta no GitHub Pages como a v1. Não precisa de servidor.
+
+## Limites deste protótipo
+
+- Não foi aberto num navegador de verdade nesta rodada: os fluxos (adicionar, editar, remover e desfazer, marcos, trocar de modo, começar plano, abrir arquivo da v1) foram testados num navegador simulado, sem olhar o visual. Vale abrir no celular e no computador antes de mostrar aos colegas.
+- As suposições da v1 continuam (Anexo I da IN III não publicado, dispensa de estágio, Qualis A1 a A4). Ver o README da v1.
+
+Ferramenta não oficial: não substitui as normas do programa nem a análise da Secretaria e do Conselho.

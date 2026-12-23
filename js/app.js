@@ -1,795 +1,877 @@
-// Telas do planejador: estado, renderização e eventos.
-(function () {
-  'use strict';
-  const E = window.PPGES;
-  const { esc, uid, armazenamento, avisar, listaSemestres, fmt, semestreAtual } = window.Util;
+// Planejador do mestrado, versão 2: telas, estado e eventos.
+// Usa o mesmo motor (js/engine.js) e as mesmas regras (data/regras.js) da versão 1.
+{
+'use strict';
+const E = window.PPGES;
+const R = window.REGRAS_PPGES;
+const CHAVE = 'ppges-planejador:plano:v1'; // mesma chave da versão 1: o plano salvo continua valendo
+const CHAVE_MODO = 'ppges-planejador:modo';
+const CHAVE_PALETA = 'ppges-planejador:paleta';
+const CHAVE_TEMA = 'ppges-planejador:tema';
+const PALETAS = [
+  { id: 'suave', nome: 'Suave', desc: 'Clara e neutra', cores: ['#f7f5f3', '#2a6f77', '#a3425b'] },
+  { id: 'nevoa', nome: 'Névoa', desc: 'Azul acinzentada', cores: ['#f3f6f8', '#35648f', '#a24b5b'] },
+  { id: 'original', nome: 'Original', desc: 'A primeira, mais forte', cores: ['#ffe3dc', '#0a6870', '#990f3d'] },
+];
 
-  const CHAVE_PLANO = 'ppges-planejador:plano:v1';
-  const CHAVE_REGRAS = 'ppges-planejador:regras:v1';
-  const CHAVE_MODO = 'ppges-planejador:modo';
-  const CHAVE_TEMA = 'ppges-planejador:tema';
+// ---------- Utilidades ----------
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const fmt = (n) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 10) / 10).replace('.', ','));
+const cr = (n) => `${fmt(n)} ${n === 1 ? 'crédito' : 'créditos'}`;
+const store = {
+  ler(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch { return null; } },
+  gravar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+};
+const emFrame = (() => { try { return window.self !== window.top; } catch { return true; } })();
+const semestreAtual = (d = new Date()) => `${d.getFullYear()}/${d.getMonth() < 6 ? 1 : 2}`;
+const ICON = {
+  flag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></svg>',
+  check: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>',
+  x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+};
+const COR_GRUPO = { I: 'var(--g1)', II: 'var(--g2)', III: 'var(--g3)', IV: 'var(--g4)' };
+const KIND = {
+  disc: { lista: 'disciplinas', cat: 'disciplina', nome: 'Disciplina' },
+  est: { lista: 'estagio', cat: 'atividade', nome: R.estagio.nome },
+  sem: { lista: 'seminarios', cat: 'atividade', nome: R.seminario.nome },
+  prod: { lista: 'producoes', cat: 'producao', nome: 'Produção' },
+};
+const NOME_CURTO = { est: 'Estágio de Docência', sem: 'Seminário de Andamento' };
 
-  // ---------- Tema claro / escuro ----------
-  const TEMAS = ['auto', 'claro', 'escuro'];
-  const NOME_TEMA = { auto: 'automático (segue o sistema)', claro: 'claro', escuro: 'escuro' };
-  function aplicarTema(tema) {
-    const raiz = document.documentElement;
-    if (tema === 'claro') raiz.dataset.theme = 'light';
-    else if (tema === 'escuro') raiz.dataset.theme = 'dark';
-    else delete raiz.dataset.theme;
-    const nome = document.getElementById('tema-nome');
-    if (nome) nome.textContent = `${NOME_TEMA[tema][0].toUpperCase()}${NOME_TEMA[tema].slice(1)}. Toque para trocar.`;
-  }
-  function temaAtual() {
-    const t = armazenamento.ler(CHAVE_TEMA);
-    return TEMAS.includes(t) ? t : 'auto';
-  }
+// ---------- Estado ----------
+const S = { plano: null, exemplo: false, modo: 'plano', res: null, undo: null, verTudo: false };
 
-  const estado = {
-    oficiais: window.REGRAS_PPGES,
-    regras: null,
-    personalizadas: false,
-    plano: null,
-    modo: 'plano',
-    grupoAtivo: null,
-    resultado: null,
-    ementas: new Set(),
-    ultimoSemestre: null, // último semestre escolhido pelo aluno: novos itens entram nele
-    salvoEm: null,
+function planoVazio() {
+  return {
+    aluno: { nome: '', matricula: '', email: '', orientador: '', coorientador: '', ingresso: '', observacoes: '' },
+    disciplinas: [], estagio: [], seminarios: [], producoes: [], requisitos: {}, preferencias: { semestres: 4 },
   };
+}
+function normalizar(p) {
+  const v = planoVazio();
+  p = p && typeof p === 'object' ? p : {};
+  const lista = (x) => (Array.isArray(x) ? x.filter((i) => i && typeof i === 'object').map((i) => ({ ...i, id: i.id || uid() })) : []);
+  return {
+    aluno: { ...v.aluno, ...(p.aluno || {}) },
+    disciplinas: lista(p.disciplinas), estagio: lista(p.estagio), seminarios: lista(p.seminarios), producoes: lista(p.producoes),
+    requisitos: p.requisitos && typeof p.requisitos === 'object' ? p.requisitos : {},
+    preferencias: { semestres: 4, ...(p.preferencias || {}) },
+  };
+}
+function temConteudo(p) {
+  return !!(p && (p.aluno?.ingresso || p.disciplinas?.length || p.estagio?.length || p.seminarios?.length || p.producoes?.length));
+}
 
-  // ---------- Estado e persistência ----------
-  function planoVazio() {
-    return {
-      aluno: { nome: '', matricula: '', email: '', orientador: '', coorientador: '', ingresso: '', observacoes: '' },
-      disciplinas: [], estagio: [], seminarios: [], producoes: [], requisitos: {},
-    };
+// Plano de exemplo: um aluno no fim do 2º semestre, com duas pendências.
+function planoExemplo() {
+  const atual = E.parseSemestre(semestreAtual());
+  const ing = E.semestreDeIndice(atual.indice - 1);
+  const s = (n) => E.semestreDeIndice(E.parseSemestre(ing).indice + n - 1);
+  const cat = (id, sem, situacao) => { const d = R.catalogo.find((x) => x.id === id); return { id: uid(), catalogoId: d.id, codigo: d.codigo, nome: d.nome, creditos: d.creditos, grupo: d.grupo, semestre: sem, situacao }; };
+  const p = planoVazio();
+  p.aluno = { ...p.aluno, nome: 'Ana Exemplo', orientador: 'Prof. Orientador Exemplo', ingresso: ing };
+  p.disciplinas = [cat('AL5084', s(1), 'aprovada'), cat('AL5082', s(1), 'aprovada'), cat('AL5083', s(2), 'aprovada'), cat('AL5085', s(2), 'cursando')];
+  p.estagio = [{ id: uid(), semestre: s(3), creditos: 2, situacao: 'planejada', descricao: 'Turma de graduação' }];
+  p.seminarios = [{ id: uid(), semestre: s(2), creditos: 1, horas: 15, situacao: 'concluida', descricao: '' }, { id: uid(), semestre: s(3), creditos: 1, situacao: 'planejada', descricao: '' }];
+  p.producoes = [{ id: uid(), tipo: 'software', titulo: 'Ferramenta de apoio à pesquisa', descricao: '', semestre: s(4), situacao: 'planejada', creditos: 2, qualis: '' }];
+  p.requisitos = { proficiencia: { concluido: true, semestre: s(1) }, qualificacao: { semestre: s(3) }, defesa: { semestre: s(4) }, volume: { semestre: s(4) } };
+  return p;
+}
+
+function salvar() {
+  const el = $('#salvo');
+  if (S.exemplo) { el.textContent = 'Exemplo: as mudanças não são salvas'; el.dataset.estado = 'exemplo'; return; }
+  const ok = store.gravar(CHAVE, S.plano);
+  const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  el.textContent = ok ? `Salvo neste navegador às ${hora}` : 'Este navegador não deixa salvar. Baixe o arquivo do plano.';
+  el.dataset.estado = ok ? 'ok' : 'erro';
+}
+function mudar(fn, { desfazer, msg } = {}) {
+  const antes = { plano: clone(S.plano), exemplo: S.exemplo };
+  fn(S.plano);
+  salvar();
+  render();
+  if (desfazer) S.undo = antes;
+  if (msg) avisar(msg, !!desfazer);
+}
+
+// ---------- Semestres ----------
+const ingresso = () => S.plano.aluno.ingresso || semestreAtual();
+const idx = (s) => E.parseSemestre(s)?.indice;
+const pos = (s) => E.posicaoNoCurso(ingresso(), s);
+const nSem = () => Math.max(1, Math.min(8, Number(S.plano.preferencias?.semestres) || 4));
+function rotuloSem(s) {
+  const p = pos(s);
+  if (p == null) return 'Sem semestre';
+  if (p < 1) return 'Antes do ingresso';
+  return `${p}º semestre`;
+}
+function colunas() {
+  const base = idx(ingresso());
+  const set = new Set();
+  for (let i = 0; i < nSem(); i++) set.add(E.semestreDeIndice(base + i));
+  for (const it of itensDoQuadro()) if (it.semestre && idx(it.semestre) != null) set.add(it.semestre);
+  const lista = [...set].sort(E.compararSemestres);
+  if (itensDoQuadro().some((it) => !it.semestre || idx(it.semestre) == null)) lista.push('');
+  return lista;
+}
+function opcoesSem(sel, { vazio } = {}) {
+  const base = idx(ingresso());
+  const set = new Set();
+  for (let i = base - 2; i <= base + Math.max(5, nSem()); i++) set.add(E.semestreDeIndice(i));
+  if (sel && idx(sel) != null) set.add(sel);
+  const lista = [...set].sort(E.compararSemestres);
+  return (vazio ? `<option value="">${esc(vazio)}</option>` : '') +
+    lista.map((s) => `<option value="${s}" ${s === sel ? 'selected' : ''}>${s} · ${rotuloSem(s).toLowerCase()}</option>`).join('');
+}
+function semestrePadrao() {
+  const atual = semestreAtual();
+  const p = pos(atual);
+  if (p != null && p >= 1 && p <= nSem()) return atual;
+  return ingresso();
+}
+
+// ---------- Itens ----------
+function itensDoQuadro() {
+  const p = S.plano;
+  const out = [];
+  for (const [kind, k] of Object.entries(KIND)) for (const o of p[k.lista]) out.push({ kind, id: o.id, semestre: o.semestre || '', o });
+  for (const req of R.requisitos || []) {
+    const v = p.requisitos[req.id];
+    if (v && (v.semestre || v.concluido)) out.push({ kind: 'req', id: req.id, semestre: v.semestre || '', o: v, req });
   }
+  return out;
+}
+function achar(kind, id) {
+  if (kind === 'req') return S.plano.requisitos[id];
+  return S.plano[KIND[kind].lista].find((x) => x.id === id);
+}
+function nomeItem(kind, o, req) {
+  if (kind === 'disc') return o.nome || 'Disciplina sem nome';
+  if (kind === 'prod') return o.titulo || E.tipoProducao(R, o.tipo)?.tipo.nome || 'Produção';
+  if (kind === 'req') return req?.nome || 'Marco';
+  return o.descricao ? `${NOME_CURTO[kind]}: ${o.descricao}` : NOME_CURTO[kind];
+}
+function creditosItem(kind, o) {
+  if (kind === 'prod') return E.creditosDaProducao(R, o);
+  return Number(String(o.creditos ?? '').replace(',', '.')) || 0;
+}
+function classeSit(sit) {
+  if (sit.concluida) return 'feito';
+  if (!sit.conta) return 'ruim';
+  if (['cursando', 'andamento', 'submetida', 'aceita'].includes(sit.id)) return 'andamento';
+  return '';
+}
+const tagGrupo = (g) => `<span class="tag" style="--c:${COR_GRUPO[g] || 'var(--g4)'}">Grupo ${esc(g)}</span>`;
+const tagTipo = (kind) => `<span class="tag" style="--c:var(--${kind})">${kind === 'est' ? 'Estágio' : kind === 'sem' ? 'Seminário' : 'Produção'}</span>`;
 
-  function normalizarPlano(p) {
-    const v = planoVazio();
-    p = p && typeof p === 'object' ? p : {};
-    return {
-      aluno: { ...v.aluno, ...(p.aluno || {}) },
-      disciplinas: Array.isArray(p.disciplinas) ? p.disciplinas : [],
-      estagio: Array.isArray(p.estagio) ? p.estagio : [],
-      seminarios: Array.isArray(p.seminarios) ? p.seminarios : [],
-      producoes: Array.isArray(p.producoes) ? p.producoes : [],
-      requisitos: p.requisitos && typeof p.requisitos === 'object' ? p.requisitos : {},
-    };
+// ---------- Render principal ----------
+function render() {
+  S.res = E.avaliar(R, S.plano, S.modo);
+  renderResumo();
+  renderQuadro();
+  $('#faixa-exemplo').hidden = !S.exemplo;
+}
+
+function renderResumo() {
+  const r = S.res, t = r.totais, alvo = R.creditosTotais;
+  const nome = (S.plano.aluno.nome || '').trim().split(/\s+/)[0];
+  const pAtual = pos(semestreAtual());
+  const onde = S.plano.aluno.ingresso && pAtual >= 1 ? `você está no ${pAtual}º semestre` : '';
+  $('#ola').textContent = [nome ? `Olá, ${nome}` : 'Seu plano', onde].filter(Boolean).join(' · ');
+  $('#num-total').textContent = fmt(t.total);
+  $('#num-alvo').textContent = alvo;
+
+  const pend = r.checks.filter((c) => !c.limite && !c.ok);
+  const falta = Math.max(0, alvo - t.total);
+  const reqs = pend.filter((c) => c.id !== 'total').length;
+  let frase;
+  if (r.concluido) frase = S.modo === 'plano' ? 'Seu plano fecha todos os requisitos para integralizar.' : 'Você já cumpriu todos os requisitos para integralizar.';
+  else if (!temItens()) frase = 'Seu plano está vazio. Comece escolhendo as disciplinas do 1º semestre.';
+  else if (!falta) frase = `Total de créditos atingido, mas ${reqs === 1 ? 'falta 1 requisito' : `faltam ${reqs} requisitos`}.`;
+  else frase = `Faltam ${cr(falta)}${reqs ? ` e ${reqs} ${reqs === 1 ? 'requisito' : 'requisitos'}` : ''} para integralizar.`;
+  $('#frase').textContent = frase;
+
+  const comp = [['Disciplinas', t.disciplinas, 'var(--teal)'], ['Estágio', t.estagio, 'var(--est)'], ['Seminário', t.seminario, 'var(--sem)'], ['Produções', t.producao, 'var(--prod)']];
+  const escala = Math.max(t.total, alvo);
+  const barra = $('#barra');
+  barra.innerHTML = comp.filter(([, v]) => v > 0).map(([, v, c]) => `<i style="width:${(v / escala) * 100}%;background:${c}"></i>`).join('') +
+    (t.total > alvo ? `<span class="meta" style="left:${(alvo / escala) * 100}%"></span>` : '');
+  barra.setAttribute('aria-label', `${fmt(t.total)} de ${alvo} créditos: ` + comp.map(([n, v]) => `${n} ${fmt(v)}`).join(', '));
+  $('#legenda').innerHTML = comp.map(([n, v, c]) => `<li style="--c:${c}">${n} <b>${fmt(v)}</b></li>`).join('');
+
+  const ch = (id) => r.checks.find((c) => c.id === id);
+  const minis = [ch('grupo-I'), ch('grupo-II'), ch('disciplinas')].filter(Boolean);
+  $('#minis').innerHTML = minis.map((c) => `<div class="mini" data-ok="${c.ok}"><p>${c.id === 'disciplinas' ? 'Em disciplinas' : esc(c.nome.replace(/\s*\(.+\)/, ''))}</p><strong>${fmt(c.atual)}<span class="dica"> de ${c.alvo}</span></strong><div class="trilha"><i style="width:${Math.min(100, (c.atual / c.alvo) * 100)}%"></i></div></div>`).join('');
+
+  $('#dica-modo').textContent = S.modo === 'plano'
+    ? 'Conta tudo o que está no quadro, menos o que foi reprovado ou cancelado.'
+    : 'Conta só o que já foi aprovado, concluído, aproveitado ou validado.';
+
+  // O que falta
+  const ol = $('#pendencias');
+  if (!pend.length) {
+    ol.innerHTML = `<li class="tudo-ok">${ICON.check}<div><strong>Nada pendente</strong><p class="dica">${S.modo === 'plano' ? 'Mantenha o quadro em dia e troque para "Só o concluído" para ver o que já está garantido.' : 'Converse com a secretaria para pedir a integralização.'}</p></div></li>`;
+  } else if (!temItens() && S.modo === 'plano') {
+    ol.innerHTML = `<li class="pend"><span class="n" aria-hidden="true">1</span><div><strong>Escolha as disciplinas do 1º semestre</strong><p>Depois, esta lista mostra só o que ainda falta, com um atalho para cada coisa.</p></div><button type="button" class="btn pri mini" data-act="add" data-sem="${esc(ingresso())}">Escolher</button></li>`;
+  } else {
+    const LIM = 4;
+    ol.innerHTML = pend.map((c, i) => {
+      const a = acaoPendencia(c);
+      return `<li class="pend" ${i >= LIM && !S.verTudo ? 'hidden' : ''}><span class="n" aria-hidden="true">${i + 1}</span><div><strong>${esc(a.t)}</strong><p>${esc(a.p)}</p></div><button type="button" class="btn sec mini" data-act="${a.act}" ${a.extra || ''}>${esc(a.b)}</button></li>`;
+    }).join('') + (pend.length > LIM && !S.verTudo ? `<li><button type="button" class="btn link" data-act="ver-tudo">Ver mais ${pend.length - LIM}</button></li>` : '');
   }
+  $('#titulo-falta').textContent = pend.length ? `O que falta (${pend.length})` : 'O que falta';
+  const ok = r.checks.filter((c) => !c.limite && c.ok);
+  const det = $('#cumpridos');
+  det.hidden = !ok.length;
+  det.querySelector('summary').textContent = `${ok.length} ${ok.length === 1 ? 'requisito cumprido' : 'requisitos cumpridos'}`;
+  det.querySelector('ul').innerHTML = ok.map((c) => `<li>${esc(c.nome)}${c.unidade ? ` <span>${fmt(c.atual)} de ${c.alvo}</span>` : c.detalhe ? ` <span>${esc(c.detalhe)}</span>` : ''}</li>`).join('');
+  const avisos = [...new Set(r.avisos.map((a) => a.texto))];
+  $('#avisos').innerHTML = avisos.map((a) => `<li>${esc(a)}</li>`).join('');
 
-  function salvar() {
-    const ind = document.getElementById('indicador-salvo');
-    if (!armazenamento.gravar(CHAVE_PLANO, estado.plano)) {
-      document.body.dataset.semArmazenamento = '1';
-      if (ind) { ind.textContent = 'Não foi possível salvar neste navegador. Use “Baixar arquivo”.'; ind.dataset.erro = '1'; }
-      return;
-    }
-    estado.salvoEm = new Date();
-    if (ind) {
-      const h = estado.salvoEm.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-      ind.textContent = `Salvo neste navegador às ${h}`;
-      delete ind.dataset.erro;
-    }
+  // Barra fixa
+  $('#bm-num').textContent = `${fmt(t.total)} de ${alvo} créditos`;
+  $('#bm-pend').textContent = pend.length ? `${pend.length} ${pend.length === 1 ? 'pendência' : 'pendências'}` : 'Nada pendente';
+}
+const temItens = () => itensDoQuadro().some((i) => i.kind !== 'req');
+
+function acaoPendencia(c) {
+  const falta = c.alvo != null && c.atual != null ? Math.max(0, c.alvo - c.atual) : 0;
+  const atual = S.modo === 'atual';
+  if (c.id === 'total') return { t: `Faltam ${cr(falta)} para chegar a ${c.alvo}`, p: atual ? 'Contando só o que já foi concluído.' : 'Disciplinas, estágio, seminário e produções somam juntos.', act: 'add', b: 'Adicionar' };
+  if (c.id.startsWith('grupo-')) {
+    const g = c.id.slice(6), gr = R.grupos.find((x) => x.id === g);
+    return { t: `Faltam ${cr(falta)} no Grupo ${g}`, p: `Mínimo de ${c.alvo} em ${gr?.nome || `Grupo ${g}`}.`, act: 'add', extra: `data-grupo="${esc(g)}"`, b: 'Ver disciplinas' };
   }
+  if (c.id === 'disciplinas') return { t: `Faltam ${cr(falta)} em disciplinas`, p: `Mínimo de ${c.alvo}, sem contar estágio e seminário.`, act: 'add', b: 'Ver disciplinas' };
+  if (c.id === 'estagio') return { t: 'Estágio de Docência', p: `De ${R.estagio.min} a ${R.estagio.max} créditos${R.estagio.permiteDispensa ? ', ou dispensa por experiência no ensino superior' : ''}.`, act: 'add', extra: 'data-aba="est"', b: atual ? 'Atualizar' : 'Planejar' };
+  if (c.id === 'seminario') return { t: 'Seminário de Andamento', p: `De ${R.seminario.min} a ${R.seminario.max} créditos, 1 a cada ${R.seminario.horasPorCredito} horas certificadas.`, act: 'add', extra: 'data-aba="sem"', b: atual ? 'Atualizar' : 'Planejar' };
+  if (c.id === 'publicacao') return { t: 'Publicação para a defesa', p: 'Artigo com o orientador em Qualis A1 a A4, ou produção tecnológica relevante.', act: 'add', extra: 'data-aba="prod"', b: 'Planejar' };
+  if (c.id.startsWith('req-')) return { t: c.nome, p: atual ? 'Ainda não concluído.' : 'Escolha o semestre previsto.', act: 'marcos', b: atual ? 'Marcar' : 'Definir' };
+  return { t: c.nome, p: c.detalhe || '', act: 'add', b: 'Resolver' };
+}
 
-  function definirRegras(regras, personalizadas) {
-    estado.regras = regras;
-    estado.personalizadas = personalizadas;
-    document.getElementById('faixa-regras').hidden = !personalizadas;
-    document.getElementById('versao-regras').textContent =
-      `Regras: ${regras.versao || 's/ versão'}${personalizadas ? ' (personalizadas)' : ''}.`;
-    if (!estado.grupoAtivo || !regras.grupos.some((g) => g.id === estado.grupoAtivo)) estado.grupoAtivo = regras.grupos[0]?.id;
+function renderQuadro() {
+  const itens = itensDoQuadro();
+  const atual = semestreAtual();
+  const max = R.duracaoMaxSemestres || 4;
+  const arrastar = matchMedia('(pointer: fine)').matches;
+  const ordem = { disc: 0, est: 1, sem: 2, prod: 3, req: 4 };
+  $('#quadro').innerHTML = colunas().map((s) => {
+    const p = pos(s);
+    const daqui = itens.filter((i) => (s ? i.semestre === s : !i.semestre || idx(i.semestre) == null)).sort((a, b) => ordem[a.kind] - ordem[b.kind]);
+    const soma = s ? S.res.porSemestre[s]?.total || 0 : 0;
+    const fora = p != null && p > max;
+    const titulo = s ? rotuloSem(s) : 'Sem semestre';
+    return `<section class="col ${fora ? 'fora' : ''}" data-sem="${esc(s)}" aria-label="${esc(titulo)}${s ? ` (${s})` : ''}">
+      <header class="col-cab"><div><h3>${esc(titulo)}${s === atual ? '<span class="selo agora">Agora</span>' : ''}${fora ? '<span class="selo fora">Fora do prazo</span>' : ''}</h3><p>${s || 'Escolha um semestre para estes itens'}</p></div>
+      ${s ? `<div class="cr">${fmt(soma)}<small>${soma === 1 ? 'crédito' : 'créditos'}</small></div>` : ''}</header>
+      <ul class="itens">${daqui.length ? daqui.map((i) => cartao(i, arrastar)).join('') : '<li class="vazio">Nada planejado aqui.</li>'}</ul>
+      ${s ? `<div class="col-pe"><button type="button" class="btn" data-act="add" data-sem="${s}">+ Adicionar ao ${esc(titulo.toLowerCase())}</button></div>` : ''}
+    </section>`;
+  }).join('');
+}
+
+function cartao(it, arrastar) {
+  const { kind, o } = it;
+  const info = S.res.itens[kind === 'req' ? `req-${it.id}` : it.id] || {};
+  const drag = arrastar ? 'draggable="true"' : '';
+  if (kind === 'req') {
+    const est = o.concluido ? '<span class="st feito">Concluído</span>' : '<span class="st">Previsto</span>';
+    return `<li><button type="button" class="cartao marco" data-act="marcos" data-kind="req" data-id="${esc(it.id)}" ${drag}><span class="nome">${ICON.flag}${esc(it.req.nome)}</span><span class="meta">${est}</span></button></li>`;
   }
+  const sit = E.situacao(R, KIND[kind].cat, o.situacao);
+  const c = creditosItem(kind, o);
+  const conta = info.conta;
+  const vale = conta && info.contabilizado < c ? ` · conta ${fmt(info.contabilizado)}` : '';
+  const tag = kind === 'disc' ? tagGrupo(o.grupo || R.disciplinas.grupoOutras) : tagTipo(kind);
+  const crTxt = sit.dispensa ? 'dispensa' : `${fmt(c)} cr${vale}`;
+  const alerta = (info.avisos || []).filter((a) => a !== 'Sem semestre definido');
+  const nomeSit = sit.nome.replace(' / cancelada', '');
+  return `<li><button type="button" class="cartao ${sit.conta ? '' : 'nao-conta'}" data-act="editar" data-kind="${kind}" data-id="${esc(it.id)}" ${drag} aria-label="${esc(nomeItem(kind, o))}, ${esc(crTxt)}, ${esc(nomeSit)}. Editar">
+    <span class="nome">${esc(nomeItem(kind, o))}</span>
+    <span class="meta">${tag}<span>${crTxt}</span><span class="st ${classeSit(sit)}">${esc(nomeSit)}</span></span>
+    ${alerta.length ? `<span class="alerta">${esc(alerta.join('. '))}</span>` : ''}
+  </button></li>`;
+}
 
-  function iniciar() {
-    if (!estado.oficiais) {
-      document.getElementById('conteudo').innerHTML = '<p class="cartao">Não foi possível carregar as regras (data/regras.js).</p>';
-      return;
-    }
-    const custom = armazenamento.ler(CHAVE_REGRAS);
-    if (custom && E.validarRegras(custom).length === 0) definirRegras(custom, true);
-    else definirRegras(estado.oficiais, false);
-    estado.plano = normalizarPlano(armazenamento.ler(CHAVE_PLANO));
-    if (!estado.plano.aluno.ingresso) estado.plano.aluno.ingresso = semestreAtual();
-    estado.modo = armazenamento.ler(CHAVE_MODO) === 'atual' ? 'atual' : 'plano';
-    aplicarTema(temaAtual());
-    document.getElementById('aviso-legal-texto').textContent = window.Util.AVISO_LEGAL;
-    ligarEventos();
-    render();
-  }
+// ---------- Regras (seção informativa) ----------
+function renderRegras() {
+  const D = R.disciplinas;
+  const g = (id) => R.grupos.find((x) => x.id === id)?.nome || id;
+  const cards = [
+    [R.creditosTotais, 'créditos no total para integralizar', 'Regimento, Art. 19, I'],
+    [D.minimoTotal, `créditos em disciplinas, com pelo menos ${D.minimosPorGrupo.I} no Grupo I (${g('I')}) e ${D.minimosPorGrupo.II} no Grupo II (${g('II')})`, D.fonteMinimosPorGrupo],
+    [`${R.estagio.min} a ${R.estagio.max}`, `créditos de ${R.estagio.nome}${R.estagio.permiteDispensa ? ', com dispensa possível' : ''}`, R.estagio.fonte],
+    [`${R.seminario.min} a ${R.seminario.max}`, `créditos de ${R.seminario.nome}, em até ${R.seminario.maxEdicoes} edições; ${R.seminario.horasPorCredito} horas certificadas valem 1 crédito`, R.seminario.fonte],
+    [`até ${R.producao.maxCreditos}`, 'créditos por produções científicas e tecnológicas', R.producao.fonte],
+    [`até ${D.aproveitamentoMax}`, 'créditos aproveitados de outros cursos', D.fonteAproveitamento],
+    [`${R.duracaoMaxSemestres}`, 'semestres de prazo máximo (24 meses)', R.fonteDuracao],
+    ['A1 a A4', 'Qualis do artigo exigido para a defesa, ou produção tecnológica relevante', R.requisitoPublicacao.fonte],
+  ];
+  $('#regras').innerHTML = cards.map(([n, t, f]) => `<div class="regra"><strong>${esc(n)}</strong><p>${esc(t)}</p><small>${esc(f || '')}</small></div>`).join('');
+  $('#versao-regras').textContent = `Regras de ${R.versao}: ${R.descricao}. ${R.producao.observacao || ''}`;
+}
 
-  // ---------- Helpers de formulário ----------
-  const R = () => estado.regras;
-  const semestres = (extra) => listaSemestres(estado.plano.aluno.ingresso, extra ? [extra] : []);
+// ---------- Aviso rápido com desfazer ----------
+let tempoToast;
+function avisar(txt, comDesfazer) {
+  const t = $('#toast');
+  $('#toast-txt').textContent = txt;
+  $('#toast-btn').hidden = !comDesfazer;
+  t.classList.add('on');
+  clearTimeout(tempoToast);
+  tempoToast = setTimeout(() => t.classList.remove('on'), comDesfazer ? 8000 : 3500);
+}
+$('#toast-btn').addEventListener('click', () => {
+  if (!S.undo) return;
+  S.plano = S.undo.plano; S.exemplo = S.undo.exemplo; S.undo = null;
+  salvar(); render();
+  avisar('Desfeito.');
+});
 
-  function rotuloSemestre(s) {
-    const pos = E.posicaoNoCurso(estado.plano.aluno.ingresso, s);
-    if (pos == null) return s;
-    if (pos < 1) return `${s} · antes do ingresso`;
-    return `${s} · ${pos}º sem.`;
-  }
+// ---------- Folhas (dialog) ----------
+const dlg = $('#dlg');
+function abrir({ titulo, sub = '', corpo, pe = '', abas = '' }) {
+  dlg.innerHTML = `<form id="fform" novalidate>
+    <div class="f-cab"><div><h2 id="dlg-titulo">${titulo}</h2>${sub ? `<p>${sub}</p>` : ''}</div><button type="button" class="btn icone" data-fechar aria-label="Fechar">${ICON.x}</button></div>
+    ${abas}
+    <div class="f-corpo">${corpo}</div>
+    ${pe ? `<div class="f-pe">${pe}</div>` : ''}
+  </form>`;
+  dlg.onclick = dlg.onsubmit = dlg.oninput = dlg.onchange = null;
+  if (!dlg.open) dlg.showModal();
+  const foco = dlg.querySelector('[autofocus]');
+  if (foco) foco.focus();
+  return dlg;
+}
+const fechar = () => dlg.open && dlg.close();
+dlg.addEventListener('click', (e) => {
+  if (e.target === dlg || e.target.closest('[data-fechar]')) fechar();
+}, true);
 
-  function selectSemestre(bind, valor, { vazio = false, rotulo = 'Semestre' } = {}) {
-    const ops = semestres(valor).map((s) => `<option value="${s}" ${s === valor ? 'selected' : ''}>${esc(rotuloSemestre(s))}</option>`).join('');
-    return `<label class="campo campo-sem"><span>${rotulo}</span><select data-bind="${bind}">${vazio ? `<option value="">—</option>` : ''}${ops}</select></label>`;
-  }
+const radiosSit = (cat, sel, nome = 'situacao', filtro = () => true) => `<fieldset class="campo" style="border:0;padding:0;margin:0"><legend class="rot" style="padding:0;margin-bottom:6px">Situação</legend><div class="situ">${
+  R.situacoes[cat].filter(filtro).map((s) => `<label><input type="radio" name="${nome}" value="${s.id}" ${s.id === (sel || R.situacoes[cat][0].id) ? 'checked' : ''}><span>${esc(s.nome)}</span></label>`).join('')}</div></fieldset>`;
+const val = (f, n) => f.elements[n]?.value ?? '';
 
-  function selectSituacao(bind, categoria, valor, filtro = () => true) {
-    const ops = (R().situacoes[categoria] || []).filter(filtro)
-      .map((s) => `<option value="${s.id}" ${s.id === valor ? 'selected' : ''}>${esc(s.nome)}</option>`).join('');
-    return `<label class="campo"><span>Situação</span><select data-bind="${bind}">${ops}</select></label>`;
-  }
-
-  function avisosItemInterno(id) {
-    const it = estado.resultado?.itens[id];
-    if (!it || !it.avisos.length) return '';
-    return `<ul class="avisos-item">${it.avisos.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>`;
-  }
-  function avisosItem(id) {
-    return `<div data-avisos="${esc(id)}">${avisosItemInterno(id)}</div>`;
-  }
-
-
-  function chipContaInterno(id) {
-    const it = estado.resultado?.itens[id];
-    if (!it) return '';
-    if (!it.conta) return `<span class="chip chip-neutro" title="Não conta no modo selecionado">não conta</span>`;
-    if (it.informado != null && it.contabilizado < it.informado) return `<span class="chip chip-alerta">conta ${fmt(it.contabilizado)} de ${fmt(it.informado)}</span>`;
-    return `<span class="chip chip-ok">conta ${fmt(it.contabilizado)}</span>`;
-  }
-  function chipConta(id) {
-    return `<span class="chip-slot" data-chip="${esc(id)}">${chipContaInterno(id)}</span>`;
-  }
-
-
-  const nomeGrupo = (id) => R().grupos.find((g) => g.id === id)?.nome || '';
-
-  // ---------- Renderização ----------
-  function render() {
-    estado.resultado = E.avaliar(R(), estado.plano, estado.modo);
-    document.querySelectorAll('button[data-modo]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.modo === estado.modo)));
-    document.body.dataset.modo = estado.modo;
-    renderAluno();
-    renderDisciplinas();
-    renderEstagio();
-    renderSeminarios();
-    renderProducoes();
-    renderRequisitos();
-    renderPainel();
-  }
-
-  // Atualiza painel e indicadores sem recriar os campos (preserva o foco e os cliques).
-  function renderParcial() {
-    estado.resultado = E.avaliar(R(), estado.plano, estado.modo);
-    renderPainel();
-    document.querySelectorAll('[data-chip]').forEach((el) => { el.innerHTML = chipContaInterno(el.dataset.chip); });
-    document.querySelectorAll('[data-avisos]').forEach((el) => { el.innerHTML = avisosItemInterno(el.dataset.avisos); });
-  }
-
-  function renderAluno() {
-    const a = estado.plano.aluno;
-    const campo = (k, rot, tipo = 'text', extra = '') =>
-      `<label class="campo"><span>${rot}</span><input type="${tipo}" data-bind="aluno::${k}" value="${esc(a[k])}" ${extra}></label>`;
-    document.getElementById('aluno').innerHTML = `
-      <div class="grade grade-3">
-        ${campo('nome', 'Nome completo', 'text', 'autocomplete="name"')}
-        ${campo('matricula', 'Matrícula')}
-        ${campo('email', 'E-mail', 'email', 'autocomplete="email"')}
-        ${campo('orientador', 'Orientador(a)')}
-        ${campo('coorientador', 'Coorientador(a)')}
-        ${selectSemestre('aluno::ingresso', a.ingresso, { rotulo: 'Semestre de ingresso' })}
-      </div>
-      <label class="campo"><span>Observações</span><textarea rows="2" data-bind="aluno::observacoes">${esc(a.observacoes)}</textarea></label>`;
-  }
-
-  // Ementa: link abaixo do nome; o texto abre numa caixa na largura do cartão.
-  function linkEmenta(chave, catalogoId) {
-    const d = R().catalogo.find((x) => x.id === catalogoId);
-    if (!d?.ementa) return '<span class="sem-ementa">ementa não informada</span>';
-    const aberta = estado.ementas.has(chave);
-    return `<button type="button" class="link-ementa" data-acao="ementa" data-chave="${esc(chave)}" aria-expanded="${aberta}">${aberta ? 'ocultar ementa' : 'ver ementa'}</button>`;
-  }
-  function caixaEmenta(chave, catalogoId) {
-    const d = R().catalogo.find((x) => x.id === catalogoId);
-    if (!d?.ementa || !estado.ementas.has(chave)) return '';
-    return `<div class="ementa">${esc(d.ementa)}</div>`;
-  }
-
-  function renderDisciplinas() {
-    const regras = R();
-    const D = regras.disciplinas;
-    const mins = Object.entries(D.minimosPorGrupo || {}).map(([g, m]) => `${m} no Grupo ${g}`).join(', ');
-    document.getElementById('dica-disc').textContent = `Mínimo de ${D.minimoTotal} créditos${mins ? `, com pelo menos ${mins}` : ''}.`;
-    const escolhidas = new Set(estado.plano.disciplinas.map((d) => d.catalogoId).filter(Boolean));
-    const porGrupo = estado.resultado.totais.porGrupo;
-
-    const abas = regras.grupos.map((g) => {
-      const n = estado.plano.disciplinas.filter((d) => d.grupo === g.id).length;
-      const cr = porGrupo[g.id] || 0;
-      const min = D.minimosPorGrupo?.[g.id];
-      let classe = 'g-livre', status = 'sem mínimo';
-      if (min != null) {
-        if (cr >= min) { classe = 'g-ok'; status = `✓ mínimo de ${min} cr atingido`; }
-        else { classe = 'g-falta'; status = `faltam ${fmt(min - cr)} cr (mínimo ${min})`; }
-      }
-      const nomeExtra = g.nome && g.nome !== `Grupo ${g.id}` ? `<small>${esc(g.nome)}</small>` : '';
-      return `<button type="button" class="aba-grupo ${classe}" data-acao="grupo" data-grupo="${g.id}" aria-pressed="${g.id === estado.grupoAtivo}">
-        <strong>Grupo ${esc(g.id)}</strong>${nomeExtra}
-        <span class="aba-contador">${fmt(cr)} cr${n ? ` · ${n} ${n === 1 ? 'disciplina' : 'disciplinas'}` : ''}</span>
-        <span class="aba-status">${status}</span></button>`;
-    }).join('');
-
-    const lista = regras.catalogo.filter((d) => d.grupo === estado.grupoAtivo).map((d) => {
-      const ja = escolhidas.has(d.id);
-      return `<li class="catalogo-item ${ja ? 'escolhida' : ''}">
-        <span class="cod">${esc(d.codigo || '—')}</span>
-        <span class="nome">${esc(d.nome)}${d.observacao ? ` <small class="obs">${esc(d.observacao)}</small>` : ''}
-          <span class="sob-nome">${linkEmenta(`cat:${d.id}`, d.id)}</span></span>
-        <span class="cr">${fmt(d.creditos)} cr</span>
-        <button type="button" class="btn btn-pequeno ${ja ? 'btn-fantasma' : ''}" data-acao="${ja ? 'remover-cat' : 'add-disc'}" data-id="${esc(d.id)}" aria-label="${ja ? 'Remover' : 'Adicionar'} ${esc(d.nome)}">${ja ? 'Remover' : '+ Adicionar'}</button>
-        ${caixaEmenta(`cat:${d.id}`, d.id)}
-      </li>`;
-    }).join('') || '<li class="vazio">Nenhuma disciplina listada neste grupo.</li>';
-
-    const itens = [...estado.plano.disciplinas].sort((a, b) => E.compararSemestres(a.semestre, b.semestre));
-    const linha = (d) => {
-      const livre = !d.catalogoId;
-      const b = (campo) => `disciplinas:${d.id}:${campo}`;
-      const grupoSel = `<select data-bind="${b('grupo')}" aria-label="Grupo">${regras.grupos.map((g) => `<option value="${g.id}" ${g.id === d.grupo ? 'selected' : ''}>Grupo ${g.id}</option>`).join('')}</select>`;
-      return `<div class="item-linha ${estado.resultado.itens[d.id]?.conta ? '' : 'item-inativo'}">
-        <div class="item-titulo">
-          ${livre
-            ? `<div class="grade grade-livre">
-                <label class="campo"><span>Nome da disciplina</span><input data-bind="${b('nome')}" value="${esc(d.nome)}" placeholder="Ex.: disciplina cursada em outro programa"></label>
-                <label class="campo campo-curto"><span>Código</span><input data-bind="${b('codigo')}" value="${esc(d.codigo)}"></label>
-                <label class="campo campo-curto"><span>Créditos</span><input type="number" min="0" step="1" data-bind="${b('creditos')}" value="${esc(d.creditos)}"></label>
-                <label class="campo campo-curto"><span>Grupo</span>${grupoSel}</label>
-              </div>`
-            : `<div class="titulo-disc"><div><span class="cod">${esc(d.codigo || '—')}</span> <strong>${esc(d.nome)}</strong>
-               <span class="chip chip-grupo">Grupo ${esc(d.grupo)}</span> <span class="chip">${fmt(Number(d.creditos) || 0)} cr</span></div>
-               <div class="sob-nome">${linkEmenta(`plano:${d.id}`, d.catalogoId)}</div></div>`}
-        </div>
-        ${livre ? '' : caixaEmenta(`plano:${d.id}`, d.catalogoId)}
-        <div class="item-campos">
-          ${selectSemestre(b('semestre'), d.semestre)}
-          ${selectSituacao(b('situacao'), 'disciplina', d.situacao)}
-          ${chipConta(d.id)}
-          <button type="button" class="btn btn-icone btn-fantasma" data-acao="remover" data-col="disciplinas" data-id="${d.id}" aria-label="Remover disciplina">✕</button>
-        </div>
-        ${avisosItem(d.id)}
-      </div>`;
-    };
-    const porSem = new Map();
-    for (const d of itens) {
-      const k = d.semestre || '';
-      if (!porSem.has(k)) porSem.set(k, []);
-      porSem.get(k).push(d);
-    }
-    const blocos = [...porSem.entries()].map(([s, ds]) => {
-      const cr = ds.reduce((t, d) => t + (estado.resultado.itens[d.id]?.contabilizado || 0), 0);
-      return `<div class="sem-bloco">
-        <h4 class="sem-cab"><span>${esc(s ? rotuloSemestre(s) : 'Sem semestre')}</span><span>${ds.length} ${ds.length === 1 ? 'disciplina' : 'disciplinas'} · ${fmt(cr)} cr</span></h4>
-        ${ds.map(linha).join('')}
-      </div>`;
-    }).join('');
-    const totalCr = estado.resultado.totais.disciplinas;
-
-    document.getElementById('disciplinas').innerHTML = `
-      <div class="abas-grupos" role="group" aria-label="Escolha o grupo para ver as disciplinas">${abas}</div>
-      <ul class="catalogo" aria-label="Disciplinas do Grupo ${esc(estado.grupoAtivo)}">${lista}</ul>
-      <div class="barra-acoes">
-        <button type="button" class="btn btn-pequeno" data-acao="add-disc-livre">+ Outra disciplina</button>
-        <span class="dica">Componentes não listados contam no Grupo ${esc(regras.disciplinas.grupoOutras || 'IV')} (IN II, Seção III, 3). Use “Aproveitada” para disciplinas de outros programas ou cursadas como aluno especial.</span>
-      </div>
-      <div class="plano-disc">
-        <div class="plano-disc-cab">
-          <h3>Disciplinas no plano</h3>
-          <span class="plano-disc-resumo"><strong>${itens.length}</strong> ${itens.length === 1 ? 'disciplina' : 'disciplinas'} · <strong>${fmt(totalCr)}</strong> de ${D.minimoTotal} cr em disciplinas</span>
-        </div>
-        ${blocos || '<p class="vazio">Nenhuma disciplina escolhida ainda. Use a lista acima.</p>'}
-      </div>`;
-  }
-
-  function renderAtividade(col, cfg, alvo, permiteDispensa) {
-    const lista = estado.plano[col];
-    const maxEd = cfg.maxEdicoes;
-    const linhas = lista.map((a, i) => {
-      const b = (campo) => `${col}:${a.id}:${campo}`;
-      const sit = E.situacao(R(), 'atividade', a.situacao);
-      const horas = col === 'seminarios' && cfg.horasPorCredito
-        ? `<label class="campo campo-curto"><span>Horas cert.</span><input type="number" min="0" step="1" data-bind="${b('horas')}" value="${esc(a.horas)}" title="1 crédito a cada ${cfg.horasPorCredito} horas certificadas"></label>` : '';
-      return `<div class="item-linha ${estado.resultado.itens[a.id]?.conta ? '' : 'item-inativo'}">
-        <div class="item-campos item-campos-largo">
-          <span class="ordinal">${i + 1}</span>
-          ${selectSemestre(b('semestre'), a.semestre)}
-          ${horas}
-          <label class="campo campo-curto"><span>Créditos</span><input type="number" min="0" max="${cfg.max}" step="1" data-bind="${b('creditos')}" value="${esc(a.creditos)}" ${sit.dispensa ? 'disabled' : ''}></label>
-          ${selectSituacao(b('situacao'), 'atividade', a.situacao, (s) => permiteDispensa || !s.dispensa)}
-          <label class="campo campo-flex"><span>Descrição</span><input data-bind="${b('descricao')}" value="${esc(a.descricao)}" placeholder="${col === 'estagio' ? 'Disciplina e turma, supervisor' : 'Edição do seminário'}"></label>
-          ${sit.dispensa ? '<span class="chip chip-ok">dispensa</span>' : chipConta(a.id)}
-          <button type="button" class="btn btn-icone btn-fantasma" data-acao="remover" data-col="${col}" data-id="${a.id}" aria-label="Remover">✕</button>
-        </div>
-        ${avisosItem(a.id)}
-      </div>`;
-    }).join('');
-    const cheio = maxEd && lista.length >= maxEd;
-    document.getElementById(alvo).innerHTML = `
-      ${linhas || '<p class="vazio">Nada planejado ainda.</p>'}
-      <div class="barra-acoes">
-        <button type="button" class="btn btn-pequeno" data-acao="add-atividade" data-col="${col}" ${cheio ? 'disabled' : ''}>+ Adicionar ${col === 'estagio' ? 'estágio' : 'edição'}</button>
-        ${cheio ? `<span class="dica">Máximo de ${maxEd} edições.</span>` : ''}
-      </div>`;
-  }
-
-  function renderEstagio() {
-    const c = R().estagio;
-    document.getElementById('nome-estagio').textContent = c.nome;
-    document.getElementById('dica-est').textContent = `De ${c.min} a ${c.max} créditos.${c.permiteDispensa ? ' Pode haver dispensa por experiência prévia no ensino superior (IN VI, Art. 5º).' : ''}`;
-    renderAtividade('estagio', c, 'estagio', !!c.permiteDispensa);
-  }
-
-  function renderSeminarios() {
-    const c = R().seminario;
-    document.getElementById('nome-seminario').textContent = c.nome;
-    document.getElementById('dica-sem').textContent = `Apresentar em pelo menos uma edição. De ${c.min} a ${c.max} créditos${c.horasPorCredito ? `, 1 crédito a cada ${c.horasPorCredito} horas certificadas` : ''}. Não pode ser aproveitado de outro programa.`;
-    renderAtividade('seminarios', c, 'seminarios', false);
-  }
-
-  function descricaoCreditos(t) {
-    const c = t.creditos || {};
-    if (c.modo === 'fixo') return `${fmt(c.valor)} cr fixo`;
-    if (c.modo === 'qualis') return 'créditos pelo Qualis';
-    const faixa = c.min != null || c.max != null ? ` (${c.min ?? 0} a ${c.max ?? '∞'})` : '';
-    return `créditos editáveis${faixa}`;
-  }
-
-  function renderProducoes() {
-    const regras = R();
-    const P = regras.producao;
-    document.getElementById('dica-prod').textContent = `Até ${P.maxCreditos} créditos no total (${P.fonte}). ${P.observacao || ''}`;
-    const optsTipo = (sel) => P.grupos.map((g) => `<optgroup label="${esc(g.nome)}${g.maxCreditos != null ? ` · até ${g.maxCreditos} cr` : ''}">${(g.tipos || []).map((t) => `<option value="${esc(t.id)}" ${t.id === sel ? 'selected' : ''}>${esc(t.nome)}</option>`).join('')}</optgroup>`).join('');
-
-    const cards = [...estado.plano.producoes].sort((a, b) => E.compararSemestres(a.semestre, b.semestre)).map((p) => {
-      const b = (campo) => `producoes:${p.id}:${campo}`;
-      const ref = E.tipoProducao(regras, p.tipo);
-      const t = ref?.tipo, g = ref?.grupo;
-      const c = t?.creditos || { modo: 'editavel' };
-      const valor = E.creditosDaProducao(regras, p);
-      const campoCred = c.modo === 'editavel'
-        ? `<input type="number" step="1" ${c.min != null ? `min="${c.min}"` : ''} ${c.max != null ? `max="${c.max}"` : ''} data-bind="${b('creditos')}" value="${esc(p.creditos ?? c.padrao ?? '')}">`
-        : `<input type="number" value="${valor}" disabled title="${c.modo === 'fixo' ? 'Valor fixo definido nas regras' : 'Definido pelo Qualis'}">`;
-      const limites = [
-        t?.maxItens != null ? `máx. ${t.maxItens} deste tipo` : '',
-        t?.maxCreditos != null ? `tipo até ${t.maxCreditos} cr` : '',
-        g?.maxCreditos != null ? `grupo até ${g.maxCreditos} cr` : '',
-        t ? descricaoCreditos(t) : '',
-      ].filter(Boolean).map((x) => `<span class="chip chip-neutro">${esc(x)}</span>`).join('');
-      return `<article class="producao ${estado.resultado.itens[p.id]?.conta ? '' : 'item-inativo'}">
-        <div class="producao-topo">
-          <label class="campo campo-flex"><span>Tipo</span><select data-bind="${b('tipo')}">${t ? '' : '<option value="">(tipo removido das regras)</option>'}${optsTipo(p.tipo)}</select></label>
-          ${g ? `<span class="chip chip-grupo-prod">${esc(g.nome)}</span>` : ''}
-          ${chipConta(p.id)}
-          <button type="button" class="btn btn-icone btn-fantasma" data-acao="remover" data-col="producoes" data-id="${p.id}" aria-label="Remover produção">✕</button>
-        </div>
-        <label class="campo"><span>Título</span><input data-bind="${b('titulo')}" value="${esc(p.titulo)}" placeholder="Título do artigo, nome do software, atividade…"></label>
-        <label class="campo"><span>Descrição</span><textarea rows="2" data-bind="${b('descricao')}" placeholder="Veículo, coautores, link, registro…">${esc(p.descricao)}</textarea></label>
-        <div class="item-campos item-campos-largo">
-          ${selectSemestre(b('semestre'), p.semestre)}
-          ${selectSituacao(b('situacao'), 'producao', p.situacao)}
-          <label class="campo campo-curto"><span>Créditos</span>${campoCred}</label>
-          ${t?.qualis ? `<label class="campo campo-curto"><span>Qualis</span><select data-bind="${b('qualis')}"><option value="">—</option>${regras.qualis.niveis.map((q) => `<option ${q === p.qualis ? 'selected' : ''}>${esc(q)}</option>`).join('')}</select></label>` : ''}
-          ${t && !t.qualis ? `<label class="check"><input type="checkbox" data-bind="${b('relevante')}" ${p.relevante ? 'checked' : ''}> Relevante para a defesa (aprovada pelo orientador e Conselho)</label>` : ''}
-        </div>
-        <div class="chips">${limites}</div>
-        ${avisosItem(p.id)}
-      </article>`;
-    }).join('');
-
-    document.getElementById('producoes').innerHTML = `
-      ${cards || '<p class="vazio">Nenhuma produção planejada. Produções são opcionais e podem completar os créditos restantes.</p>'}
-      <div class="barra-acoes"><button type="button" class="btn btn-pequeno" data-acao="add-producao">+ Adicionar produção</button></div>`;
-  }
-
-  function renderRequisitos() {
-    const regras = R();
-    const res = estado.resultado;
-    const pub = res.checks.find((c) => c.id === 'publicacao');
-    const linhas = regras.requisitos.map((r) => {
-      const v = estado.plano.requisitos[r.id] || {};
-      return `<div class="req-linha">
-        <div class="req-nome"><strong>${esc(r.nome)}</strong><small>${esc(r.fonte)}</small></div>
-        ${selectSemestre(`requisitos:${r.id}:semestre`, v.semestre || '', { vazio: true, rotulo: 'Previsto para' })}
-        <label class="check"><input type="checkbox" data-bind="requisitos:${r.id}:concluido" ${v.concluido ? 'checked' : ''}> Concluído</label>
-      </div>`;
-    }).join('');
-    document.getElementById('requisitos').innerHTML = `${linhas}
-      ${pub ? `<div class="req-linha req-auto">
-        <div class="req-nome"><strong>${esc(pub.nome)}</strong><small>${esc(pub.fonte)}</small></div>
-        <p class="dica">${pub.ok ? '✓ ' : ''}${esc(pub.detalhe)}${pub.ok ? '' : ' Calculado a partir das produções.'}</p>
-      </div>` : ''}`;
-  }
-
-  // ---------- Painel ----------
-  const COR = { disciplinas: 'cat-disc', estagio: 'cat-est', seminario: 'cat-sem', producao: 'cat-prod' };
-  const NOME = { disciplinas: 'Disciplinas', estagio: 'Estágio', seminario: 'Seminário', producao: 'Produções' };
-
-  function anel(atual, alvo) {
-    const p = Math.min(1, alvo ? atual / alvo : 0);
-    const r = 42, c = 2 * Math.PI * r;
-    return `<svg class="anel" viewBox="0 0 100 100" role="img" aria-label="${fmt(atual)} de ${alvo} créditos">
-      <circle cx="50" cy="50" r="${r}" class="anel-fundo"/>
-      <circle cx="50" cy="50" r="${r}" class="anel-valor ${p >= 1 ? 'completo' : ''}" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - p)}"/>
-    </svg>`;
-  }
-
-  function linhaCheck(c) {
-    const temNum = typeof c.atual === 'number' && typeof c.alvo === 'number';
-    const pct = temNum && c.alvo ? Math.min(100, (c.atual / c.alvo) * 100) : 0;
-    const icone = c.limite ? (c.ok ? '◦' : '!') : c.ok ? '✓' : '✗';
-    const classe = c.limite ? (c.ok ? 'limite' : 'falta') : c.ok ? 'ok' : 'falta';
-    const valor = temNum ? `${fmt(c.atual)}${c.limite ? ' / máx. ' : ' / '}${fmt(c.alvo)}` : c.ok ? 'atendido' : 'pendente';
-    return `<li class="check-linha ${classe}" title="${esc(c.fonte || '')}">
-      <span class="check-icone" aria-hidden="true">${icone}</span>
-      <div class="check-corpo">
-        <div class="check-topo"><span>${esc(c.nome)}</span><span class="check-valor">${valor}</span></div>
-        ${temNum ? `<div class="mini-barra"><span style="width:${pct}%"></span></div>` : ''}
-        ${c.detalhe && (!temNum || !c.ok || c.limite) ? `<small>${esc(c.detalhe)}</small>` : ''}
-      </div>
-    </li>`;
-  }
-
-  function linhaDoTempo(res) {
-    const regras = R();
-    const ing = E.parseSemestre(estado.plano.aluno.ingresso);
-    if (!ing) return '';
-    const usados = Object.keys(res.porSemestre).map((s) => E.parseSemestre(s)?.indice).filter((x) => x != null);
-    const fim = Math.max(ing.indice + regras.duracaoMaxSemestres - 1, ...usados);
-    const ini = Math.min(ing.indice, ...usados);
-    const maxTotal = Math.max(8, ...Object.values(res.porSemestre).map((s) => s.total));
-    let html = '';
-    for (let i = ini; i <= fim; i++) {
-      const s = E.semestreDeIndice(i);
-      const d = res.porSemestre[s] || { total: 0 };
-      const pos = i - ing.indice + 1;
-      const fora = pos > regras.duracaoMaxSemestres;
-      const seg = Object.keys(COR).filter((k) => d[k] > 0)
-        .map((k) => `<span class="${COR[k]}" style="width:${(d[k] / maxTotal) * 100}%" title="${NOME[k]}: ${fmt(d[k])}"></span>`).join('');
-      html += `<li class="${fora ? 'fora-prazo' : ''} ${pos < 1 ? 'antes' : ''}">
-        <span class="tl-rotulo">${pos >= 1 ? `${pos}º` : '—'} <small>${s}</small></span>
-        <span class="tl-barra">${seg}</span>
-        <span class="tl-valor">${fmt(d.total)}</span>
-      </li>`;
-    }
-    return `<h3 class="painel-sub">Créditos por semestre</h3><ol class="linha-tempo">${html}</ol>`;
-  }
-
-  function detalhesAbertos() {
-    return estado.detalhes != null ? estado.detalhes : false;
-  }
-
-  // O que falta: cada pendência vira uma frase curta com um botão que leva ao lugar certo.
-  function oQueFalta(res) {
-    const regras = R();
-    const pend = res.checks.filter((c) => !c.limite && !c.ok);
-    const itens = [];
-    const atual = estado.modo === 'atual';
-    const falta = (c) => fmt(Math.max(0, (c.alvo || 0) - (c.atual || 0)));
-    const botao = (rot, alvo, grupo) => `<button type="button" class="btn btn-pequeno" data-acao="ir" data-alvo="${alvo}"${grupo ? ` data-grupo="${esc(grupo)}"` : ''}>${rot}</button>`;
-    for (const c of pend) {
-      if (c.id === 'total') itens.push({ o: 0, t: `Faltam <strong>${falta(c)}</strong> créditos no total`, d: 'Some disciplinas, estágio, seminário ou produções.', b: '' });
-      else if (c.id.startsWith('grupo-')) {
-        const g = c.id.slice(6);
-        itens.push({ o: 1, t: `Faltam <strong>${falta(c)}</strong> créditos no Grupo ${esc(g)}`, d: esc(nomeGrupo(g)), b: botao('Escolher', 'sec-disciplinas', g) });
-      } else if (c.id === 'disciplinas') itens.push({ o: 2, t: `Faltam <strong>${falta(c)}</strong> créditos em disciplinas`, d: `Mínimo de ${c.alvo}, sem contar estágio e seminário.`, b: botao('Escolher', 'sec-disciplinas') });
-      else if (c.id === 'estagio') itens.push({ o: 3, t: atual ? 'Concluir o estágio de docência' : 'Planejar o estágio de docência', d: c.detalhe ? esc(c.detalhe) : '', b: botao('Planejar', 'sec-estagio') });
-      else if (c.id === 'seminario') itens.push({ o: 4, t: atual ? 'Apresentar no Seminário de Andamento' : 'Planejar o Seminário de Andamento', d: c.detalhe ? esc(c.detalhe) : '', b: botao('Planejar', 'sec-seminario') });
-      else if (c.id === 'publicacao') itens.push({ o: 5, t: 'Publicação para a defesa', d: 'Artigo Qualis A1 a A4 ou produção tecnológica relevante.', b: botao('Planejar', 'sec-producoes') });
-    }
-    const etapas = pend.filter((c) => c.id.startsWith('req-'));
-    if (etapas.length) {
-      itens.push({ o: 6, t: atual ? `${etapas.length} ${etapas.length === 1 ? 'etapa do título ainda não concluída' : 'etapas do título ainda não concluídas'}` : `${etapas.length} ${etapas.length === 1 ? 'etapa do título sem semestre previsto' : 'etapas do título sem semestre previsto'}`,
-        d: etapas.map((c) => esc(c.nome.replace(/ aprovada$/, ''))).join(' · '), b: botao('Definir', 'sec-requisitos') });
-    }
-    if (!itens.length) return '';
-    itens.sort((a, b) => a.o - b.o);
-    return `<h3 class="painel-sub">${atual ? 'Ainda não concluído' : 'O que falta'}</h3>
-      <ol class="falta-lista">${itens.map((i) => `<li><div><span>${i.t}</span>${i.d ? `<small>${i.d}</small>` : ''}</div>${i.b}</li>`).join('')}</ol>`;
-  }
-
-  let tempoLeitor;
-  function anunciar(texto) {
-    clearTimeout(tempoLeitor);
-    tempoLeitor = setTimeout(() => {
-      const el = document.getElementById('status-leitor');
-      if (el && el.textContent !== texto) el.textContent = texto;
-    }, 900);
-  }
-
-  function renderPainel() {
-    const res = estado.resultado;
-    const regras = R();
-    const total = res.checks.find((c) => c.id === 'total');
-    const comp = total.composicao;
-    const alvo = regras.creditosTotais;
-    const soma = Math.max(alvo, total.atual);
-    const barra = Object.keys(COR).map((k) => comp[k] > 0 ? `<span class="${COR[k]}" style="width:${(comp[k] / soma) * 100}%" title="${NOME[k]}: ${fmt(comp[k])}"></span>` : '').join('');
-    const legenda = Object.keys(COR).map((k) => `<li><span class="ponto ${COR[k]}"></span>${NOME[k]} <strong>${fmt(comp[k])}</strong></li>`).join('');
-    const grupo = (secao) => res.checks.filter((c) => c.secao === secao && c.id !== 'total').map(linhaCheck).join('');
-    const limites = grupo('limites');
-    const avisos = res.avisos.length ? `<h3 class="painel-sub">Avisos</h3><ul class="avisos">${[...new Set(res.avisos.map((a) => a.texto))].map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : '';
-    const p = estado.plano;
-    const vazio = !p.disciplinas.length && !p.estagio.length && !p.seminarios.length && !p.producoes.length;
-    const etapasPend = res.checks.filter((c) => c.id.startsWith('req-') && !c.ok).length;
-    const credPend = res.pendentes - etapasPend;
-    const faltaCr = Math.max(0, alvo - total.atual);
-    const excedente = total.atual > alvo ? ` <small class="excedente">${fmt(total.atual - alvo)} a mais que o mínimo</small>` : '';
-
-    let status;
-    if (vazio && estado.modo === 'plano') {
-      status = `<div class="painel-status inicio"><strong>Seu plano está vazio</strong><span>Comece pelas disciplinas. Este painel mostra o que falta a cada passo.</span>
-        <button type="button" class="btn btn-pequeno btn-primario" data-acao="ir" data-alvo="sec-disciplinas">Escolher disciplinas</button></div>`;
-    } else if (res.concluido) {
-      status = '<div class="painel-status ok"><strong>Requisitos atendidos</strong><span>O plano cumpre todas as exigências verificadas.</span></div>';
+// ----- Adicionar -----
+const ABAS = [['disc', 'Disciplina'], ['est', 'Estágio'], ['sem', 'Seminário'], ['prod', 'Produção']];
+function abrirAdicionar({ sem, aba = 'disc', grupo = '' } = {}) {
+  const estado = { sem: sem || semestrePadrao(), aba, grupo, busca: '', outra: false };
+  const desenhar = () => {
+    const abas = `<div class="abas" role="group" aria-label="Tipo de item">${ABAS.map(([k, n]) => `<button type="button" data-aba="${k}" aria-pressed="${k === estado.aba}">${n}</button>`).join('')}</div>`;
+    let corpo = `<label class="campo"><span>Em qual semestre?</span><select name="sem" id="add-sem">${opcoesSem(estado.sem)}</select></label>`;
+    let pe = '';
+    if (estado.aba === 'disc' && !estado.outra) {
+      corpo += `<label class="campo"><span>Buscar disciplina</span><input type="search" name="busca" id="add-busca" value="${esc(estado.busca)}" placeholder="Nome ou código" autocomplete="off"></label>
+        <div class="chips" role="group" aria-label="Filtrar por grupo">${['', ...R.grupos.map((g) => g.id)].map((g) => `<button type="button" data-grupo="${g}" aria-pressed="${g === estado.grupo}">${g ? `Grupo ${g}` : 'Todos'}</button>`).join('')}</div>
+        <div id="lista-cat">${listaCatalogo(estado)}</div>
+        <button type="button" class="btn sec" data-outra>Outra disciplina (fora do catálogo ou aproveitada)</button>`;
+      pe = '<button type="button" class="btn pri" data-fechar>Pronto</button>';
     } else {
-      const titulo = faltaCr > 0 ? `Faltam ${fmt(faltaCr)} créditos` : credPend > 0 ? 'Total atingido, mas falta cumprir requisitos' : 'Créditos completos';
-      const partes = [];
-      if (credPend > 0) partes.push(`${credPend} ${credPend === 1 ? 'requisito' : 'requisitos'} de créditos`);
-      if (etapasPend > 0) partes.push(`${etapasPend} ${etapasPend === 1 ? 'etapa' : 'etapas'} do título`);
-      status = `<div class="painel-status ${faltaCr > 0 || credPend > 0 ? 'falta' : 'quase'}"><strong>${titulo}</strong><span>${partes.join(' · ') || 'Veja o que falta abaixo.'}</span></div>`;
+      corpo += formItem(estado.aba === 'disc' ? 'outra' : estado.aba, null);
+      pe = `${estado.outra ? '<button type="button" class="btn link esq" data-voltar>Voltar ao catálogo</button>' : ''}<button type="button" class="btn sec" data-fechar>Cancelar</button><button type="submit" class="btn pri">Adicionar</button>`;
     }
-
-    document.getElementById('painel').innerHTML = `
-      <div class="painel-cartao">
-        <div class="modo" role="radiogroup" aria-label="O que contar no painel">
-          <button type="button" role="radio" data-modo="plano" aria-checked="${estado.modo === 'plano'}">Todo o plano</button>
-          <button type="button" role="radio" data-modo="atual" aria-checked="${estado.modo === 'atual'}">Só o concluído</button>
-        </div>
-        <p class="painel-modo">${estado.modo === 'atual' ? 'Contando só disciplinas aprovadas, atividades concluídas e créditos validados.' : 'Contando tudo o que está no plano, inclusive o que ainda vai cursar.'}</p>
-        <div class="painel-total">
-          <div class="anel-caixa">${anel(total.atual, alvo)}<div class="anel-texto"><strong>${fmt(total.atual)}</strong><span>de ${alvo} créditos</span></div></div>
-          ${status}
-        </div>
-        <div class="barra-composicao" role="img" aria-label="Composição dos créditos: ${Object.keys(COR).map((k) => `${NOME[k]} ${fmt(comp[k])}`).join(', ')}">${barra}<i class="marca-alvo" style="left:${(alvo / soma) * 100}%"></i></div>
-        <ul class="legenda">${legenda}</ul>${excedente}
-        ${vazio && estado.modo === 'plano' ? '' : oQueFalta(res)}
-        ${avisos}
-        ${vazio ? '' : linhaDoTempo(res)}
-        <details class="painel-detalhes" ${detalhesAbertos() ? 'open' : ''}>
-          <summary>Todos os requisitos e limites</summary>
-          <h3 class="painel-sub">Créditos</h3>
-          <ul class="checks">${grupo('creditos')}</ul>
-          ${limites ? `<h3 class="painel-sub">Limites</h3><ul class="checks">${limites}</ul>` : ''}
-          <h3 class="painel-sub">Outros requisitos</h3>
-          <ul class="checks">${grupo('outros')}</ul>
-        </details>
-        <p class="painel-salvar">O plano fica salvo só neste navegador. Baixe o arquivo para guardar uma cópia ou abrir em outro computador.
-          <button type="button" class="link-ementa" data-acao="salvar-arquivo">Baixar arquivo</button></p>
-      </div>`;
-
-    const barraResumo = document.getElementById('barra-resumo');
-    if (barraResumo) {
-      barraResumo.hidden = false;
-      barraResumo.innerHTML = `<span class="br-num"><strong>${fmt(total.atual)}</strong> de ${alvo} cr</span>
-        <span class="br-pend ${res.concluido ? 'ok' : ''}">${res.concluido ? 'Tudo atendido' : `${res.pendentes} ${res.pendentes === 1 ? 'pendência' : 'pendências'}`}</span>
-        <button type="button" class="btn btn-pequeno btn-primario" data-acao="ver-painel">Ver o que falta</button>`;
-    }
-    anunciar(`${fmt(total.atual)} de ${alvo} créditos. ${res.concluido ? 'Requisitos atendidos.' : `${res.pendentes} ${res.pendentes === 1 ? 'pendência' : 'pendências'}.`}`);
-  }
-
-  // ---------- Ações ----------
-  // Novos itens entram no último semestre que o aluno escolheu; no começo, no semestre de ingresso.
-  function semestrePadrao() {
-    const u = estado.ultimoSemestre;
-    if (u && E.parseSemestre(u) && (E.posicaoNoCurso(estado.plano.aluno.ingresso, u) ?? 1) >= 1) return u;
-    return estado.plano.aluno.ingresso || semestreAtual();
-  }
-
-  // Remove itens guardando uma cópia para o botão Desfazer.
-  function removerComDesfazer(col, filtro, rotulo) {
-    const antes = estado.plano[col];
-    const removidos = antes.filter(filtro);
-    if (!removidos.length) return;
-    estado.plano[col] = antes.filter((x) => !filtro(x));
-    avisar(`${rotulo} removida do plano.`, 'info', {
-      rotulo: 'Desfazer',
-      fazer: () => {
-        const atuais = estado.plano[col];
-        estado.plano[col] = [...antes.filter((x) => removidos.includes(x) || atuais.includes(x)), ...atuais.filter((x) => !antes.includes(x))];
-        salvar();
-        render();
-        avisar('Item de volta ao plano.', 'ok');
-      },
-    });
-  }
-
-  const NOME_COL = { disciplinas: 'Disciplina', estagio: 'Atividade de estágio', seminarios: 'Edição do seminário', producoes: 'Produção' };
-
-  function irPara(alvo, grupo) {
-    if (grupo) { estado.grupoAtivo = grupo; render(); }
-    const el = document.getElementById(alvo);
-    if (!el) return;
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    const foco = el.querySelector('h2') || el;
-    foco.setAttribute('tabindex', '-1');
-    foco.focus({ preventScroll: true });
-  }
-
-  function setValor(bind, el) {
-    const [col, id, campo] = bind.split(':');
-    const valor = el.type === 'checkbox' ? el.checked : el.value;
-    if (col === 'aluno') { estado.plano.aluno[campo] = valor; return; }
-    if (col === 'requisitos') {
-      const r = (estado.plano.requisitos[id] ||= {});
-      r[campo] = valor;
-      return;
-    }
-    const item = estado.plano[col]?.find((x) => x.id === id);
-    if (!item) return;
-    item[campo] = valor;
-    if (col === 'seminarios' && campo === 'horas') {
-      const hpc = R().seminario.horasPorCredito;
-      if (hpc) item.creditos = String(Math.floor((Number(valor) || 0) / hpc));
-    }
-    if (col === 'producoes' && campo === 'tipo') {
-      const t = E.tipoProducao(R(), valor)?.tipo;
-      item.creditos = t?.creditos?.modo === 'editavel' ? t.creditos.padrao ?? '' : '';
-      if (!t?.qualis) item.qualis = '';
-    }
-  }
-
-  function acao(btn) {
-    const a = btn.dataset.acao;
-    const regras = R();
-    const p = estado.plano;
-    switch (a) {
-      case 'grupo': estado.grupoAtivo = btn.dataset.grupo; break;
-      case 'ementa': {
-        const k = btn.dataset.chave;
-        if (estado.ementas.has(k)) estado.ementas.delete(k); else estado.ementas.add(k);
-        render();
-        return;
-      }
-      case 'add-disc': {
-        const d = regras.catalogo.find((x) => x.id === btn.dataset.id);
-        if (!d) return;
-        const sem = semestrePadrao();
-        p.disciplinas.push({ id: uid(), catalogoId: d.id, codigo: d.codigo, nome: d.nome, creditos: d.creditos, grupo: d.grupo, semestre: sem, situacao: 'planejada' });
-        const pos = E.posicaoNoCurso(p.aluno.ingresso, sem);
-        avisar(`${d.nome} entrou em ${sem}${pos >= 1 ? ` (${pos}º semestre)` : ''}. Troque o semestre no plano, se precisar.`);
-        break;
-      }
-      case 'remover-cat':
-        removerComDesfazer('disciplinas', (x) => x.catalogoId === btn.dataset.id, 'Disciplina');
-        break;
-      case 'add-disc-livre':
-        p.disciplinas.push({ id: uid(), catalogoId: null, codigo: '', nome: '', creditos: 4, grupo: regras.disciplinas.grupoOutras || 'IV', semestre: semestrePadrao(), situacao: 'planejada' });
-        break;
-      case 'add-atividade': {
-        const col = btn.dataset.col;
-        const cfg = col === 'estagio' ? regras.estagio : regras.seminario;
-        if (cfg.maxEdicoes && p[col].length >= cfg.maxEdicoes) return;
-        p[col].push({ id: uid(), semestre: semestrePadrao(), creditos: String(cfg.min || 1), situacao: 'planejada', descricao: '' });
-        break;
-      }
-      case 'add-producao': {
-        const t = regras.producao.grupos[0]?.tipos?.[0];
-        p.producoes.push({ id: uid(), tipo: t?.id || '', titulo: '', descricao: '', semestre: semestrePadrao(), situacao: 'planejada', creditos: t?.creditos?.modo === 'editavel' ? t.creditos.padrao : '', qualis: '' });
-        break;
-      }
-      case 'remover': {
-        const col = btn.dataset.col;
-        removerComDesfazer(col, (x) => x.id === btn.dataset.id, NOME_COL[col] || 'Item');
-        break;
-      }
-      case 'ir':
-        irPara(btn.dataset.alvo, btn.dataset.grupo);
-        return;
-      case 'ver-painel':
-        document.getElementById('painel').scrollIntoView({ behavior: 'smooth', block: 'start' });
-        return;
-      case 'novo-plano':
-        if (!window.confirm('Começar um plano em branco? O plano atual será apagado deste navegador. Salve um arquivo antes, se quiser guardá-lo.')) return;
-        estado.plano = planoVazio();
-        estado.plano.aluno.ingresso = semestreAtual();
-        estado.ultimoSemestre = null;
-        avisar('Novo plano iniciado.');
-        break;
-      case 'abrir': document.getElementById('arquivo-plano').click(); return;
-      case 'salvar-arquivo': window.Exportar.salvarPlano(estado); return;
-      case 'csv': window.Exportar.csv(estado); return;
-      case 'pdf': window.Exportar.perguntarPdf(estado); return;
-      case 'regras': window.EditorRegras.abrir(); return;
-      case 'tema': {
-        const prox = TEMAS[(TEMAS.indexOf(temaAtual()) + 1) % TEMAS.length];
-        armazenamento.gravar(CHAVE_TEMA, prox);
-        aplicarTema(prox);
-        avisar(`Tema ${NOME_TEMA[prox]}.`);
-        return;
-      }
-      default: return;
-    }
-    salvar();
-    render();
-  }
-
-  function ligarEventos() {
-    const main = document.getElementById('conteudo');
-    main.addEventListener('input', (ev) => {
-      const el = ev.target.closest('[data-bind]');
-      if (!el || el.tagName === 'SELECT' || el.type === 'checkbox') return;
-      setValor(el.dataset.bind, el);
-      if (el.dataset.bind.startsWith('seminarios:') && el.dataset.bind.endsWith(':horas')) {
-        const alvo = document.querySelector(`[data-bind="${el.dataset.bind.replace(/:horas$/, ':creditos')}"]`);
-        const item = estado.plano.seminarios.find((x) => x.id === el.dataset.bind.split(':')[1]);
-        if (alvo && item) alvo.value = item.creditos;
-      }
-      salvar();
-      renderParcial();
-    });
-    main.addEventListener('change', (ev) => {
-      const el = ev.target.closest('[data-bind]');
-      if (!el) return;
-      setValor(el.dataset.bind, el);
-      const [colB, , campoB] = el.dataset.bind.split(':');
-      if (campoB === 'semestre' && colB !== 'requisitos' && el.value) estado.ultimoSemestre = el.value;
-      salvar();
-      // Selects e caixas de marcar mudam a estrutura da tela. Campos de texto não:
-      // recriar a tela aqui roubaria o foco do campo que o usuário acabou de clicar.
-      if (el.tagName === 'SELECT' || el.type === 'checkbox') render();
-      else renderParcial();
-    });
-    document.addEventListener('click', (ev) => {
-      // Menus do topo: fecham ao escolher uma opção ou ao clicar fora.
-      document.querySelectorAll('details.menu[open]').forEach((m) => {
-        if (!m.contains(ev.target) || ev.target.closest('.menu-lista button')) m.open = false;
-      });
-      const btn = ev.target.closest('[data-acao]');
-      if (btn && !btn.disabled) acao(btn);
-      const m = ev.target.closest('button[data-modo]');
-      if (m) {
-        estado.modo = m.dataset.modo;
-        armazenamento.gravar(CHAVE_MODO, estado.modo);
-        render();
-      }
-    });
-    document.addEventListener('keydown', (ev) => {
-      if (ev.key !== 'Escape') return;
-      document.querySelectorAll('details.menu[open]').forEach((m) => { m.open = false; m.querySelector('summary')?.focus(); });
-    });
-    document.getElementById('painel').addEventListener('toggle', (ev) => {
-      if (ev.target.matches('.painel-detalhes')) estado.detalhes = ev.target.open;
-    }, true);
-    document.getElementById('arquivo-plano').addEventListener('change', async (ev) => {
-      const arq = ev.target.files[0];
-      ev.target.value = '';
-      if (!arq) return;
-      try {
-        const dados = JSON.parse(await window.Util.lerArquivo(arq));
-        const plano = dados.formato === 'planejador-ppges-plano' ? dados.plano : dados.aluno ? dados : null;
-        if (!plano) throw new Error('formato');
-        estado.plano = normalizarPlano(plano);
-        salvar();
-        render();
-        avisar('Plano aberto.', 'ok');
-      } catch {
-        avisar('Não consegui ler este arquivo. Use um plano salvo por este app (.json).', 'erro');
-      }
-    });
-  }
-
-  // API para os outros módulos.
-  window.App = {
-    estado,
-    aplicarRegras(regras, personalizadas) {
-      definirRegras(regras, personalizadas);
-      if (personalizadas) armazenamento.gravar(CHAVE_REGRAS, regras);
-      else armazenamento.remover(CHAVE_REGRAS);
-      render();
-    },
-    rotuloSemestre,
+    abrir({ titulo: 'Adicionar ao plano', abas, corpo, pe });
+    ligar();
   };
+  const ligar = () => {
+    dlg.onclick = (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.aba) { estado.aba = b.dataset.aba; estado.outra = false; desenhar(); $(`[data-aba="${estado.aba}"]`, dlg).focus(); }
+      else if (b.dataset.grupo !== undefined && b.closest('.chips')) { estado.grupo = b.dataset.grupo; $$('.chips button', dlg).forEach((x) => x.setAttribute('aria-pressed', x === b)); $('#lista-cat').innerHTML = listaCatalogo(estado); }
+      else if (b.hasAttribute('data-outra')) { estado.outra = true; desenhar(); }
+      else if (b.hasAttribute('data-voltar')) { estado.outra = false; desenhar(); }
+      else if (b.dataset.add) {
+        const d = R.catalogo.find((x) => x.id === b.dataset.add);
+        mudar((p) => p.disciplinas.push({ id: uid(), catalogoId: d.id, codigo: d.codigo, nome: d.nome, creditos: d.creditos, grupo: d.grupo, semestre: estado.sem, situacao: 'planejada' }),
+          { desfazer: true, msg: `${d.nome} no ${rotuloSem(estado.sem).toLowerCase()}` });
+        $('#lista-cat').innerHTML = listaCatalogo(estado);
+        const prox = $('#lista-cat button[data-add]', dlg);
+        (prox || $('#add-busca')).focus();
+      }
+    };
+    dlg.oninput = (e) => {
+      if (e.target.name === 'busca') { estado.busca = e.target.value; $('#lista-cat').innerHTML = listaCatalogo(estado); }
+      if (e.target.name === 'horas') sincronizarHoras();
+      if (e.target.name === 'tipo') trocarTipo();
+    };
+    dlg.onchange = (e) => {
+      if (e.target.name === 'sem') { estado.sem = e.target.value; if ($('#lista-cat')) $('#lista-cat').innerHTML = listaCatalogo(estado); }
+    };
+    dlg.onsubmit = (e) => {
+      e.preventDefault();
+      const f = e.target;
+      const kind = estado.aba === 'disc' ? 'outra' : estado.aba;
+      const novo = lerForm(kind, f, { id: uid(), semestre: estado.sem });
+      if (!novo) return;
+      const k = kind === 'outra' ? 'disc' : kind;
+      mudar((p) => p[KIND[k].lista].push(novo), { desfazer: true, msg: `Adicionado ao ${rotuloSem(estado.sem).toLowerCase()}` });
+      fechar();
+    };
+  };
+  desenhar();
+}
 
-  iniciar();
-})();
+function listaCatalogo(estado) {
+  const q = estado.busca.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  const noPlano = new Map(S.plano.disciplinas.filter((d) => d.catalogoId && E.situacao(R, 'disciplina', d.situacao).conta).map((d) => [d.catalogoId, d]));
+  const itens = R.catalogo.filter((d) => (!estado.grupo || d.grupo === estado.grupo) &&
+    (!q || `${d.nome} ${d.codigo}`.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().includes(q)));
+  if (!itens.length) return '<p class="dica">Nenhuma disciplina com esse nome. Use "Outra disciplina" se ela não estiver no catálogo.</p>';
+  const gs = R.grupos.filter((g) => itens.some((d) => d.grupo === g.id));
+  return gs.map((g) => `<h3 class="grupo-tit">Grupo ${esc(g.id)}${g.nome !== `Grupo ${g.id}` ? ` · ${esc(g.nome)}` : ''}</h3><ul class="cat">${itens.filter((d) => d.grupo === g.id).map((d) => {
+    const ja = noPlano.get(d.id);
+    return `<li class="${ja ? 'tem' : ''}"><div><div class="nome">${esc(d.nome)}</div><div class="meta">${tagGrupo(d.grupo)}<span>${cr(d.creditos)}</span>${d.codigo ? `<span>${esc(d.codigo)}</span>` : ''}</div></div>
+      ${ja ? `<span class="ja">No plano · ${esc(ja.semestre || 'sem semestre')}</span>` : `<button type="button" class="btn sec mini" data-add="${esc(d.id)}" aria-label="Adicionar ${esc(d.nome)}">Adicionar</button>`}
+      ${d.ementa ? `<details><summary>Ementa</summary><p>${esc(d.ementa)}</p></details>` : ''}</li>`;
+  }).join('')}</ul>`).join('');
+}
+
+// Campos de cada tipo de item (novo ou edição).
+function formItem(kind, o) {
+  o = o || {};
+  if (kind === 'outra' || (kind === 'disc' && !o.catalogoId)) {
+    return `<label class="campo"><span>Nome da disciplina</span><input type="text" name="nome" id="f-nome" value="${esc(o.nome)}" required autofocus></label>
+      <div class="linha"><label class="campo"><span>Créditos</span><input type="number" name="creditos" id="f-cr" min="1" max="24" step="1" value="${esc(o.creditos ?? 4)}" required></label>
+      <label class="campo"><span>Grupo</span><select name="grupo" id="f-grupo">${R.grupos.map((g) => `<option value="${g.id}" ${g.id === (o.grupo || R.disciplinas.grupoOutras) ? 'selected' : ''}>Grupo ${g.id}${g.nome !== `Grupo ${g.id}` ? ` · ${esc(g.nome)}` : ''}</option>`).join('')}</select></label></div>
+      ${radiosSit('disciplina', o.situacao)}
+      <p class="ajuda">Disciplina cursada em outro programa entra como "Aproveitada" (até ${R.disciplinas.aproveitamentoMax} créditos).</p>`;
+  }
+  if (kind === 'disc') {
+    const d = R.catalogo.find((x) => x.id === o.catalogoId) || {};
+    return `<div class="caixa"><div class="meta" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${tagGrupo(o.grupo)}<span>${cr(Number(o.creditos) || 0)}</span>${o.codigo ? `<span>${esc(o.codigo)}</span>` : ''}</div>${d.ementa ? `<p style="margin-top:8px">${esc(d.ementa)}</p>` : '<p style="margin-top:8px" class="ajuda">Ementa não publicada no site do programa.</p>'}</div>
+      ${radiosSit('disciplina', o.situacao)}`;
+  }
+  if (kind === 'est') {
+    const c = R.estagio;
+    return `<label class="campo"><span>Créditos <small>de ${c.min} a ${c.max}</small></span><input type="number" name="creditos" id="f-cr" min="${c.min}" max="${c.max}" step="1" value="${esc(o.creditos ?? c.min)}"></label>
+      ${radiosSit('atividade', o.situacao, 'situacao', (s) => !s.dispensa || c.permiteDispensa)}
+      ${c.permiteDispensa ? `<p class="ajuda">Dispensa: ${esc(c.fonteDispensa)}. Cumpre o requisito, mas não soma créditos.</p>` : ''}
+      <label class="campo"><span>Descrição <small>opcional</small></span><input type="text" name="descricao" id="f-desc" value="${esc(o.descricao)}" placeholder="Disciplina, turma, supervisor"></label>`;
+  }
+  if (kind === 'sem') {
+    const c = R.seminario;
+    return `<div class="linha"><label class="campo"><span>Horas certificadas <small>opcional</small></span><input type="number" name="horas" id="f-horas" min="0" step="1" value="${esc(o.horas)}"></label>
+      <label class="campo"><span>Créditos <small>de ${c.min} a ${c.max}</small></span><input type="number" name="creditos" id="f-cr" min="${c.min}" max="${c.max}" step="1" value="${esc(o.creditos ?? c.min)}"></label></div>
+      <p class="ajuda">Cada ${c.horasPorCredito} horas certificadas valem 1 crédito. Não pode ser aproveitado de outro programa.</p>
+      ${radiosSit('atividade', o.situacao, 'situacao', (s) => !s.dispensa)}
+      <label class="campo"><span>Descrição <small>opcional</small></span><input type="text" name="descricao" id="f-desc" value="${esc(o.descricao)}" placeholder="Edição do seminário"></label>`;
+  }
+  if (kind === 'prod') {
+    const tipoSel = o.tipo || R.producao.grupos[0].tipos[0].id;
+    return `<label class="campo"><span>Tipo</span><select name="tipo" id="f-tipo">${R.producao.grupos.map((g) => `<optgroup label="${esc(g.nome)}${g.maxCreditos != null ? ` (até ${g.maxCreditos} cr)` : ''}">${g.tipos.map((t) => `<option value="${t.id}" ${t.id === tipoSel ? 'selected' : ''}>${esc(t.nome)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+      <label class="campo"><span>Título</span><input type="text" name="titulo" id="f-titulo" value="${esc(o.titulo)}" placeholder="Ex.: artigo sobre o tema da dissertação"></label>
+      <div id="campos-tipo">${camposTipo(tipoSel, o)}</div>
+      ${radiosSit('producao', o.situacao)}
+      <label class="campo"><span>Descrição <small>opcional</small></span><textarea name="descricao" id="f-desc" rows="2" placeholder="Veículo, coautores, link">${esc(o.descricao)}</textarea></label>
+      <p class="ajuda">${esc(R.producao.observacao)}</p>`;
+  }
+  return '';
+}
+function camposTipo(tipoId, o = {}) {
+  const ref = E.tipoProducao(R, tipoId);
+  if (!ref) return '';
+  const t = ref.tipo, c = t.creditos || {};
+  let h = '';
+  if (t.qualis) h += `<label class="campo"><span>Qualis</span><select name="qualis" id="f-qualis"><option value="">Ainda não sei</option>${R.qualis.niveis.map((q) => `<option ${q === o.qualis ? 'selected' : ''}>${q}</option>`).join('')}</select><small>A1 a A4 atende a publicação exigida para a defesa.</small></label>`;
+  if (c.modo === 'editavel') h += `<label class="campo"><span>Créditos <small>de ${c.min} a ${c.max}</small></span><input type="number" name="creditos" id="f-cr" min="${c.min}" max="${c.max}" step="1" value="${esc(o.creditos ?? c.padrao)}"></label>`;
+  else if (c.modo === 'fixo') h += `<p class="caixa">Este tipo vale ${cr(c.valor)}.</p>`;
+  const lim = [t.maxItens != null ? `até ${t.maxItens} ${t.maxItens === 1 ? 'item' : 'itens'} deste tipo` : '', ref.grupo.maxCreditos != null ? `até ${ref.grupo.maxCreditos} créditos em ${ref.grupo.nome.toLowerCase()}` : ''].filter(Boolean);
+  if (lim.length) h += `<p class="ajuda">Limite: ${lim.join('; ')}.</p>`;
+  if (!t.qualis) h += `<label class="check"><input type="checkbox" name="relevante" id="f-rel" ${o.relevante ? 'checked' : ''}><span>O orientador considera esta produção relevante para a defesa (precisa de aprovação do Conselho)</span></label>`;
+  return `<div style="display:grid;gap:14px">${h}</div>`;
+}
+function trocarTipo() { const sel = $('#f-tipo'); if (sel) $('#campos-tipo').innerHTML = camposTipo(sel.value); }
+function sincronizarHoras() {
+  const h = Number($('#f-horas')?.value), hpc = R.seminario.horasPorCredito;
+  if (h > 0 && hpc) $('#f-cr').value = Math.max(R.seminario.min, Math.min(R.seminario.max, Math.floor(h / hpc)));
+}
+function lerForm(kind, f, base) {
+  const o = { ...base };
+  const sit = val(f, 'situacao');
+  if (kind === 'outra' || (kind === 'disc' && !base.catalogoId)) {
+    const nome = val(f, 'nome').trim();
+    if (!nome) { $('#f-nome').focus(); $('#f-nome').setAttribute('aria-invalid', 'true'); return null; }
+    return { ...o, catalogoId: null, codigo: o.codigo || '', nome, creditos: Number(val(f, 'creditos')) || 0, grupo: val(f, 'grupo'), situacao: sit };
+  }
+  if (kind === 'disc') return { ...o, situacao: sit };
+  if (kind === 'est' || kind === 'sem') {
+    const out = { ...o, creditos: Number(val(f, 'creditos')) || 0, situacao: sit, descricao: val(f, 'descricao').trim() };
+    if (kind === 'sem') out.horas = val(f, 'horas');
+    return out;
+  }
+  if (kind === 'prod') {
+    const tipo = val(f, 'tipo');
+    const t = E.tipoProducao(R, tipo)?.tipo;
+    return { ...o, tipo, titulo: val(f, 'titulo').trim(), descricao: val(f, 'descricao').trim(), situacao: sit,
+      qualis: t?.qualis ? val(f, 'qualis') : '', creditos: t?.creditos?.modo === 'editavel' ? val(f, 'creditos') : '',
+      relevante: !t?.qualis && !!f.elements.relevante?.checked };
+  }
+  return o;
+}
+
+// ----- Editar -----
+function abrirEditar(kind, id) {
+  const o = achar(kind, id);
+  if (!o) return;
+  const info = S.res.itens[id] || {};
+  const avisos = (info.avisos || []).filter((a) => a !== 'Sem semestre definido');
+  const titulo = kind === 'disc' ? esc(o.nome || 'Disciplina') : kind === 'prod' ? 'Produção' : NOME_CURTO[kind];
+  abrir({
+    titulo,
+    corpo: `${avisos.length ? `<p class="caixa alerta">${esc(avisos.join('. '))}.</p>` : ''}
+      <label class="campo"><span>Semestre</span><select name="semestre" id="f-sem">${opcoesSem(o.semestre, { vazio: 'Sem semestre' })}</select></label>
+      ${formItem(kind, o)}`,
+    pe: '<button type="button" class="btn perigo esq" data-remover>Remover</button><button type="button" class="btn sec" data-fechar>Cancelar</button><button type="submit" class="btn pri">Salvar</button>',
+  });
+  dlg.oninput = (e) => { if (e.target.name === 'horas') sincronizarHoras(); if (e.target.name === 'tipo') trocarTipo(); };
+  dlg.onclick = (e) => {
+    if (!e.target.closest('[data-remover]')) return;
+    const nome = nomeItem(kind, o);
+    mudar((p) => { p[KIND[kind].lista] = p[KIND[kind].lista].filter((x) => x.id !== id); }, { desfazer: true, msg: `Removido: ${nome}` });
+    fechar();
+  };
+  dlg.onsubmit = (e) => {
+    e.preventDefault();
+    const novo = lerForm(kind, e.target, { ...o, semestre: val(e.target, 'semestre') });
+    if (!novo) return;
+    mudar((p) => { const l = p[KIND[kind].lista]; l[l.findIndex((x) => x.id === id)] = novo; }, { desfazer: true, msg: 'Alterações salvas' });
+    fechar();
+  };
+}
+
+// ----- Marcos -----
+function abrirMarcos() {
+  const reqs = R.requisitos || [];
+  const pub = S.res.checks.find((c) => c.id === 'publicacao');
+  abrir({
+    titulo: 'Marcos do curso',
+    sub: 'Proficiência, qualificação, defesa e entrega do volume. Diga quando pretende fazer cada um.',
+    corpo: `<div class="marcos">${reqs.map((r) => {
+      const v = S.plano.requisitos[r.id] || {};
+      return `<div class="marco-l"><strong>${esc(r.nome)}</strong>
+        <div class="linha"><label class="campo"><span>Semestre</span><select name="sem-${r.id}" id="m-${r.id}">${opcoesSem(v.semestre, { vazio: 'Ainda não sei' })}</select></label>
+        <label class="check"><input type="checkbox" name="ok-${r.id}" id="mk-${r.id}" ${v.concluido ? 'checked' : ''}><span>Já concluí</span></label></div>
+        <small class="ajuda">${esc(r.fonte)}</small></div>`;
+    }).join('')}
+      ${pub ? `<div class="marco-l"><strong>${esc(pub.nome)}</strong><p class="${pub.ok ? '' : 'ajuda'}">${pub.ok ? '✓ ' : ''}${esc(pub.detalhe)}</p>${pub.ok ? '' : '<div><button type="button" class="btn sec mini" data-prod>Planejar uma produção</button></div>'}<small class="ajuda">Calculado a partir das produções do plano. ${esc(pub.fonte)}</small></div>` : ''}
+    </div>`,
+    pe: '<button type="button" class="btn sec" data-fechar>Cancelar</button><button type="submit" class="btn pri">Salvar marcos</button>',
+  });
+  dlg.onclick = (e) => { if (e.target.closest('[data-prod]')) abrirAdicionar({ aba: 'prod' }); };
+  dlg.onsubmit = (e) => {
+    e.preventDefault();
+    const f = e.target;
+    mudar((p) => {
+      for (const r of reqs) {
+        const sem = val(f, `sem-${r.id}`), ok = f.elements[`ok-${r.id}`].checked;
+        if (sem || ok) p.requisitos[r.id] = { ...(p.requisitos[r.id] || {}), semestre: sem, concluido: ok };
+        else delete p.requisitos[r.id];
+      }
+    }, { desfazer: true, msg: 'Marcos atualizados' });
+    fechar();
+  };
+}
+
+// ----- Primeiro acesso -----
+function abrirComecar() {
+  const atual = idx(semestreAtual());
+  const ops = [];
+  for (let i = atual - 4; i <= atual + 1; i++) ops.push(E.semestreDeIndice(i));
+  const sel = S.exemplo ? semestreAtual() : (S.plano.aluno.ingresso || semestreAtual());
+  abrir({
+    titulo: 'Vamos montar o seu plano',
+    sub: 'Leva um minuto. Tudo fica só neste navegador, e você pode mudar depois.',
+    corpo: `<div class="passos"><div><b>1</b>Escolha as disciplinas de cada semestre</div><div><b>2</b>Planeje estágio, seminário e produções</div><div><b>3</b>Veja o que falta e ajuste</div></div>
+      <label class="campo"><span>Em que semestre você entrou?</span><select name="ingresso" id="c-ing">${ops.map((s) => `<option ${s === sel ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+      <fieldset class="campo" style="border:0;padding:0;margin:0"><legend class="rot" style="padding:0;margin-bottom:6px">Em quantos semestres quer terminar?</legend>
+        <div class="opcoes">${[[2, '12 meses, o prazo mínimo'], [3, '18 meses'], [4, '24 meses, o prazo máximo']].map(([n, t]) => `<label><input type="radio" name="n" value="${n}" ${n === 4 ? 'checked' : ''}><span>${n} semestres<small>${t}</small></span></label>`).join('')}</div></fieldset>
+      <label class="campo"><span>Seu nome <small>opcional, aparece no PDF</small></span><input type="text" name="nome" id="c-nome" autocomplete="name"></label>`,
+    pe: `${S.exemplo ? '<button type="button" class="btn sec esq" data-fechar>Continuar no exemplo</button>' : ''}<button type="submit" class="btn pri">Criar meu plano</button>`,
+  });
+  dlg.onsubmit = (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const antes = { plano: clone(S.plano), exemplo: S.exemplo };
+    S.plano = planoVazio();
+    S.plano.aluno.ingresso = val(f, 'ingresso');
+    S.plano.aluno.nome = val(f, 'nome').trim();
+    S.plano.preferencias.semestres = Number(val(f, 'n')) || 4;
+    S.exemplo = false;
+    S.undo = antes;
+    salvar(); render(); fechar();
+    avisar('Plano criado. Comece pelo 1º semestre.', true);
+    $('#quadro').focus();
+  };
+}
+
+// ----- Dados do aluno -----
+function abrirAluno() {
+  const a = S.plano.aluno;
+  const campo = (k, rot, tipo = 'text', extra = '') => `<label class="campo"><span>${rot}</span><input type="${tipo}" name="${k}" id="a-${k}" value="${esc(a[k])}" ${extra}></label>`;
+  abrir({
+    titulo: 'Dados do aluno',
+    sub: 'Usados no resumo e no PDF. Só o semestre de ingresso muda as contas.',
+    corpo: `<div class="linha"><label class="campo"><span>Semestre de ingresso</span><select name="ingresso" id="a-ingresso">${(() => { const b = idx(semestreAtual()); const l = []; for (let i = b - 6; i <= b + 2; i++) l.push(E.semestreDeIndice(i)); if (a.ingresso && !l.includes(a.ingresso)) l.push(a.ingresso); return l.sort(E.compararSemestres).map((s) => `<option ${s === a.ingresso ? 'selected' : ''}>${s}</option>`).join(''); })()}</select></label>
+      <label class="campo"><span>Semestres no quadro</span><select name="n" id="a-n">${[2, 3, 4, 5, 6].map((n) => `<option ${n === nSem() ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+      ${campo('nome', 'Nome', 'text', 'autocomplete="name"')}
+      <div class="linha">${campo('matricula', 'Matrícula')}${campo('email', 'E-mail', 'email', 'autocomplete="email"')}</div>
+      <div class="linha">${campo('orientador', 'Orientador(a)')}${campo('coorientador', 'Coorientador(a)')}</div>
+      <label class="campo"><span>Observações</span><textarea name="observacoes" id="a-obs" rows="2">${esc(a.observacoes)}</textarea></label>`,
+    pe: '<button type="button" class="btn sec" data-fechar>Cancelar</button><button type="submit" class="btn pri">Salvar</button>',
+  });
+  dlg.onsubmit = (e) => {
+    e.preventDefault();
+    const f = e.target;
+    mudar((p) => {
+      for (const k of ['ingresso', 'nome', 'matricula', 'email', 'orientador', 'coorientador', 'observacoes']) p.aluno[k] = val(f, k).trim();
+      p.preferencias.semestres = Number(val(f, 'n')) || 4;
+    }, { desfazer: true, msg: 'Dados salvos' });
+    fechar();
+  };
+}
+
+// ----- Arquivo -----
+function arquivoJSON() {
+  return JSON.stringify({ formato: 'planejador-ppges-plano', versao: 2, salvoEm: new Date().toISOString(), regras: { versao: R.versao, personalizadas: false }, plano: S.plano }, null, 2);
+}
+function baixar(nome, conteudo, tipo) {
+  const url = URL.createObjectURL(new Blob([conteudo], { type: tipo }));
+  const a = document.createElement('a');
+  a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+const nomeArquivo = () => `plano-estudos-${(S.plano.aluno.nome || 'ppges').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'ppges'}`;
+async function copiar(texto, msg) {
+  try { await navigator.clipboard.writeText(texto); avisar(msg); }
+  catch { abrir({ titulo: 'Copie o texto abaixo', corpo: `<textarea readonly rows="12" id="copia">${esc(texto)}</textarea><p class="ajuda">Selecione tudo e copie.</p>`, pe: '<button type="button" class="btn pri" data-fechar>Pronto</button>' }); $('#copia').select(); }
+}
+function carregarTexto(txt) {
+  let dados;
+  try { dados = JSON.parse(txt); } catch { return 'Esse texto não é um arquivo de plano válido.'; }
+  const plano = dados?.formato === 'planejador-ppges-plano' ? dados.plano : dados?.aluno ? dados : null;
+  if (!plano) return 'Esse arquivo não parece um plano do planejador.';
+  S.undo = { plano: clone(S.plano), exemplo: S.exemplo };
+  S.plano = normalizar(plano); S.exemplo = false;
+  salvar(); render(); fechar();
+  avisar('Plano carregado.', true);
+  return '';
+}
+function abrirArquivo() {
+  abrir({
+    titulo: 'Salvar ou abrir',
+    sub: 'Seu plano fica só neste navegador. Para trocar de computador ou mandar ao orientador, guarde um arquivo.',
+    corpo: `<div class="menu-lista">
+      ${emFrame ? '<button type="button" data-a="copiar-json">Copiar o plano<small>Cole num e-mail ou num arquivo .json para guardar</small></button>'
+        : '<button type="button" data-a="baixar">Baixar arquivo do plano<small>Um .json que abre de novo aqui, em qualquer computador</small></button><button type="button" data-a="csv">Baixar planilha<small>Um .csv que abre no Excel</small></button>'}
+      <button type="button" data-a="resumo">Copiar resumo em texto<small>Para colar numa mensagem ao orientador</small></button>
+      ${emFrame ? '' : '<button type="button" data-a="pdf">Imprimir ou salvar PDF<small>Resumo, itens por semestre e requisitos</small></button>'}
+    </div>
+    <label class="campo"><span>Abrir um arquivo de plano</span><input type="file" id="f-arq" accept=".json,application/json"><small>Funciona com arquivos da versão anterior também.</small></label>
+    <details><summary class="btn link" style="padding:0">Colar um plano em texto</summary><div style="display:grid;gap:8px;margin-top:8px"><textarea id="f-colar" rows="5" aria-label="Plano em texto"></textarea><button type="button" class="btn sec" data-a="colar">Carregar o texto colado</button></div></details>
+    <p id="f-erro" class="caixa alerta" hidden role="alert"></p>`,
+    pe: '<button type="button" class="btn sec" data-fechar>Fechar</button>',
+  });
+  const erro = (m) => { const el = $('#f-erro'); el.textContent = m; el.hidden = !m; };
+  dlg.onclick = (e) => {
+    const a = e.target.closest('[data-a]')?.dataset.a;
+    if (a === 'baixar') { baixar(`${nomeArquivo()}.json`, arquivoJSON(), 'application/json'); avisar('Arquivo baixado.'); }
+    if (a === 'csv') { baixar(`${nomeArquivo()}.csv`, '﻿' + csv(), 'text/csv;charset=utf-8'); avisar('Planilha baixada.'); }
+    if (a === 'copiar-json') copiar(arquivoJSON(), 'Plano copiado.');
+    if (a === 'resumo') copiar(resumoTexto(), 'Resumo copiado.');
+    if (a === 'pdf') { fechar(); imprimir(); }
+    if (a === 'colar') erro(carregarTexto($('#f-colar').value));
+  };
+  dlg.onchange = async (e) => {
+    if (e.target.id !== 'f-arq' || !e.target.files[0]) return;
+    erro(carregarTexto(await e.target.files[0].text()));
+  };
+}
+
+// ----- Claro ou escuro -----
+function aplicarTema(t, gravar) {
+  t = t === 'escuro' ? 'escuro' : 'claro';
+  document.documentElement.setAttribute('data-theme', t === 'escuro' ? 'dark' : 'light');
+  const b = $('[data-act=tema]');
+  if (b) { b.setAttribute('aria-pressed', String(t === 'escuro')); }
+  if (gravar) store.gravar(CHAVE_TEMA, t);
+}
+
+// ----- Cores -----
+function aplicarPaleta(id, gravar) {
+  if (!PALETAS.some((p) => p.id === id)) id = 'suave';
+  if (id === 'suave') document.documentElement.removeAttribute('data-paleta');
+  else document.documentElement.setAttribute('data-paleta', id);
+  for (const b of $$('[data-paleta]', document)) if (b.tagName === 'BUTTON') b.setAttribute('aria-pressed', String(b.dataset.paleta === id));
+  if (gravar) store.gravar(CHAVE_PALETA, id);
+}
+function abrirCores() {
+  const atual = store.ler(CHAVE_PALETA) || 'suave';
+  abrir({
+    titulo: 'Cores da página',
+    sub: 'A escolha fica guardada neste navegador.',
+    corpo: `<div class="paletas" role="group" aria-label="Paletas">${PALETAS.map((p) => `<button type="button" data-paleta="${p.id}" aria-pressed="${p.id === atual}"><span class="amostra" aria-hidden="true">${p.cores.map((c) => `<i style="background:${c}"></i>`).join('')}</span>${esc(p.nome)}<small>${esc(p.desc)}</small></button>`).join('')}</div>`,
+  });
+  dlg.onclick = (e) => {
+    const b = e.target.closest('button[data-paleta]');
+    if (b) aplicarPaleta(b.dataset.paleta, true);
+  };
+}
+
+// ----- Menu -----
+function abrirMenu() {
+  abrir({
+    titulo: 'Mais opções',
+    corpo: `<div class="menu-lista">
+      <button type="button" data-a="aluno">Dados do aluno<small>Nome, orientador, ingresso e semestres no quadro</small></button>
+      <button type="button" data-a="marcos">Marcos do curso<small>Proficiência, qualificação, defesa e volume</small></button>
+      <button type="button" data-a="arquivo">Salvar, abrir, resumo e PDF</button>
+      <button type="button" data-a="cores">Cores da página<small>Suave, Névoa ou Original</small></button>
+      ${S.exemplo ? '' : '<button type="button" data-a="exemplo">Ver um plano de exemplo<small>Seu plano continua guardado</small></button>'}
+      ${S.exemplo ? '' : '<button type="button" class="perigo" data-a="zerar">Começar de novo<small>Apaga o plano deste navegador</small></button>'}
+    </div>`,
+  });
+  dlg.onclick = (e) => {
+    const a = e.target.closest('[data-a]')?.dataset.a;
+    if (a === 'aluno') abrirAluno();
+    if (a === 'marcos') abrirMarcos();
+    if (a === 'arquivo') abrirArquivo();
+    if (a === 'cores') abrirCores();
+    if (a === 'exemplo') { S.undo = { plano: clone(S.plano), exemplo: false }; S.plano = planoExemplo(); S.exemplo = true; salvar(); render(); fechar(); avisar('Mostrando um exemplo. Seu plano continua guardado.', true); }
+    if (a === 'zerar') abrirZerar();
+  };
+}
+function abrirZerar() {
+  abrir({
+    titulo: 'Apagar o plano e começar de novo?',
+    corpo: '<p>Tudo o que está no quadro sai deste navegador. Se quiser guardar, baixe o arquivo do plano antes. Logo depois de apagar, ainda dá para desfazer.</p>',
+    pe: '<button type="button" class="btn sec" data-fechar>Cancelar</button><button type="button" class="btn perigo" data-a="sim">Apagar e começar</button>',
+  });
+  dlg.onclick = (e) => {
+    if (e.target.closest('[data-a="sim"]')) abrirComecar();
+  };
+}
+
+// ---------- Resumo em texto, CSV e impressão ----------
+function linhasPorSemestre() {
+  return colunas().map((s) => ({
+    s, titulo: s ? `${rotuloSem(s)} (${s})` : 'Sem semestre',
+    itens: itensDoQuadro().filter((i) => (s ? i.semestre === s : !i.semestre)).map((i) => {
+      if (i.kind === 'req') return { nome: i.req.nome, det: i.o.concluido ? 'Concluído' : 'Previsto', cr: '' };
+      const sit = E.situacao(R, KIND[i.kind].cat, i.o.situacao);
+      const g = i.kind === 'disc' ? `Grupo ${i.o.grupo}` : NOME_CURTO[i.kind] || E.tipoProducao(R, i.o.tipo)?.tipo.nome || '';
+      return { nome: nomeItem(i.kind, i.o), det: `${g} · ${sit.nome}`, cr: sit.dispensa ? 'dispensa' : fmt(creditosItem(i.kind, i.o)) };
+    }),
+  }));
+}
+function resumoTexto() {
+  const a = S.plano.aluno, r = S.res;
+  const pend = r.checks.filter((c) => !c.limite && !c.ok).map((c) => `- ${acaoPendencia(c).t}`);
+  const l = [`Plano de estudos · ${R.programa.sigla}`];
+  if (a.nome) l.push(`Aluno(a): ${a.nome}`);
+  if (a.orientador) l.push(`Orientador(a): ${a.orientador}`);
+  if (a.ingresso) l.push(`Ingresso: ${a.ingresso}`);
+  l.push('', `${S.modo === 'plano' ? 'Todo o plano' : 'Só o concluído'}: ${fmt(r.totais.total)} de ${R.creditosTotais} créditos.`);
+  l.push(pend.length ? `O que falta:\n${pend.join('\n')}` : 'Nada pendente.');
+  for (const s of linhasPorSemestre()) {
+    l.push('', s.titulo);
+    l.push(...(s.itens.length ? s.itens.map((i) => `- ${i.nome} (${[i.cr && `${i.cr} cr`, i.det].filter(Boolean).join(', ')})`) : ['- nada planejado']));
+  }
+  l.push('', 'Gerado pelo planejador não oficial. Confira com a secretaria e as normas do programa.');
+  return l.join('\n');
+}
+function csv() {
+  const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const l = [['Semestre', 'Item', 'Detalhe', 'Créditos'].map(q).join(';')];
+  for (const s of linhasPorSemestre()) for (const i of s.itens) l.push([s.s, i.nome, i.det, i.cr].map(q).join(';'));
+  return l.join('\r\n');
+}
+function imprimir() {
+  const a = S.plano.aluno, r = S.res;
+  const pend = r.checks.filter((c) => !c.limite && !c.ok);
+  $('#impressao').innerHTML = `<h1>Plano de estudos · ${esc(R.programa.sigla)}</h1>
+    <p>${[a.nome && `Aluno(a): ${esc(a.nome)}`, a.orientador && `Orientador(a): ${esc(a.orientador)}`, a.ingresso && `Ingresso: ${a.ingresso}`].filter(Boolean).join(' · ')}</p>
+    <p><strong>${fmt(r.totais.total)} de ${R.creditosTotais} créditos</strong> (${S.modo === 'plano' ? 'todo o plano' : 'só o concluído'}). ${pend.length ? `Pendências: ${pend.map((c) => esc(acaoPendencia(c).t)).join('; ')}.` : 'Nada pendente.'}</p>
+    ${linhasPorSemestre().map((s) => `<h2>${esc(s.titulo)}</h2><table><thead><tr><th>Item</th><th>Detalhe</th><th>Créditos</th></tr></thead><tbody>${s.itens.map((i) => `<tr><td>${esc(i.nome)}</td><td>${esc(i.det)}</td><td>${esc(i.cr)}</td></tr>`).join('') || '<tr><td colspan="3">Nada planejado.</td></tr>'}</tbody></table>`).join('')}
+    <h2>Requisitos</h2><table><tbody>${r.checks.filter((c) => !c.limite).map((c) => `<tr><td>${c.ok ? '✓' : '✗'} ${esc(c.nome)}</td><td>${c.unidade ? `${fmt(c.atual)} de ${c.alvo}` : esc(c.detalhe || '')}</td><td>${esc(c.fonte || '')}</td></tr>`).join('')}</tbody></table>
+    <p class="leg">${esc($('.rodape p').textContent)} Gerado em ${new Date().toLocaleDateString('pt-BR')}.</p>`;
+  try { window.print(); } catch { avisar('Este navegador não deixou imprimir.'); }
+}
+
+// ---------- Eventos da página ----------
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]');
+  if (!b || dlg.contains(b)) return;
+  const a = b.dataset.act;
+  if (a === 'add') abrirAdicionar({ sem: b.dataset.sem, aba: b.dataset.aba || 'disc', grupo: b.dataset.grupo || '' });
+  else if (a === 'editar') abrirEditar(b.dataset.kind, b.dataset.id);
+  else if (a === 'marcos') abrirMarcos();
+  else if (a === 'menu') abrirMenu();
+  else if (a === 'tema') { const esc = document.documentElement.getAttribute('data-theme') !== 'dark'; aplicarTema(esc ? 'escuro' : 'claro', true); avisar(esc ? 'Modo escuro ligado' : 'Modo claro ligado'); }
+  else if (a === 'arquivo') abrirArquivo();
+  else if (a === 'comecar') abrirComecar();
+  else if (a === 'ver-falta') { $('#resumo').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); $('#titulo-falta').setAttribute('tabindex', '-1'); $('#titulo-falta').focus({ preventScroll: true }); }
+  else if (a === 'ver-tudo') { S.verTudo = true; renderResumo(); $$('.pend')[4]?.querySelector('button')?.focus(); }
+  else if (a === 'mais-semestre') mudar((p) => { p.preferencias.semestres = nSem() + 1; }, { msg: 'Mais um semestre no quadro' });
+});
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.faixa button[data-paleta]');
+  if (b) aplicarPaleta(b.dataset.paleta, true);
+});
+for (const r of $$('input[name=modo]')) r.addEventListener('change', () => {
+  S.modo = r.value; store.gravar(CHAVE_MODO, S.modo); render();
+});
+
+// Arrastar e soltar entre semestres (computador). No celular, use o campo Semestre ao editar.
+const quadro = $('#quadro');
+quadro.addEventListener('dragstart', (e) => {
+  const c = e.target.closest('.cartao');
+  if (!c) return;
+  e.dataTransfer.setData('text/plain', `${c.dataset.kind}|${c.dataset.id}`);
+  e.dataTransfer.effectAllowed = 'move';
+  c.classList.add('arrastando');
+});
+quadro.addEventListener('dragend', (e) => { e.target.closest?.('.cartao')?.classList.remove('arrastando'); $$('.col.alvo').forEach((x) => x.classList.remove('alvo')); });
+quadro.addEventListener('dragover', (e) => {
+  const col = e.target.closest('.col');
+  if (!col || !col.dataset.sem) return;
+  e.preventDefault();
+  $$('.col.alvo').forEach((x) => x !== col && x.classList.remove('alvo'));
+  col.classList.add('alvo');
+});
+quadro.addEventListener('drop', (e) => {
+  const col = e.target.closest('.col');
+  if (!col || !col.dataset.sem) return;
+  e.preventDefault();
+  col.classList.remove('alvo');
+  const [kind, id] = e.dataTransfer.getData('text/plain').split('|');
+  const o = achar(kind, id);
+  if (!o || o.semestre === col.dataset.sem) return;
+  mudar(() => { o.semestre = col.dataset.sem; }, { desfazer: true, msg: `Movido para o ${rotuloSem(col.dataset.sem).toLowerCase()}` });
+});
+
+// Barra fixa no celular quando o resumo sai da tela.
+const barraMovel = $('#barra-movel');
+const obsResumo = new IntersectionObserver(([ent]) => { barraMovel.hidden = ent.isIntersecting || innerWidth > 760; }, { threshold: 0 });
+obsResumo.observe($('.placar'));
+
+// ---------- Início ----------
+const salvo = store.ler(CHAVE);
+if (temConteudo(salvo)) { S.plano = normalizar(salvo); S.exemplo = false; }
+else { S.plano = planoExemplo(); S.exemplo = true; }
+aplicarTema(store.ler(CHAVE_TEMA) || 'claro', false);
+aplicarPaleta(store.ler(CHAVE_PALETA) || 'suave', false);
+const modoSalvo = store.ler(CHAVE_MODO);
+if (modoSalvo === 'atual' || modoSalvo === 'plano') { S.modo = modoSalvo; $(`input[name=modo][value=${modoSalvo}]`).checked = true; }
+$('#programa').textContent = `${R.programa.sigla} · ${R.programa.nome}`;
+renderRegras();
+salvar();
+render();
+}
