@@ -451,14 +451,14 @@ function formItem(kind, o) {
   }
   if (kind === 'est') {
     const c = R.estagio;
-    return `${c.codigo ? `<p class="ajuda">Código ${esc(c.codigo)}</p>` : ''}<label class="campo"><span>Créditos <small>de ${c.min} a ${c.max}</small></span><input type="number" name="creditos" id="f-cr" min="${c.min}" max="${c.max}" step="1" value="${esc(o.creditos ?? c.min)}"></label>
+    return `<label class="campo"><span>Créditos <small>de ${c.min} a ${c.max}</small></span><input type="number" name="creditos" id="f-cr" min="${c.min}" max="${c.max}" step="1" value="${esc(o.creditos ?? c.min)}"></label>
       ${radiosSit('atividade', o.situacao, 'situacao', (s) => !s.dispensa || c.permiteDispensa)}
       ${c.permiteDispensa ? `<p class="ajuda">Dispensa: ${esc(c.fonteDispensa)}. Cumpre o requisito, mas não soma créditos.</p>` : ''}
       <label class="campo"><span>Descrição <small>opcional</small></span><input type="text" name="descricao" id="f-desc" value="${esc(o.descricao)}" placeholder="Disciplina, turma, supervisor"></label>`;
   }
   if (kind === 'sem') {
     const c = R.seminario;
-    return `${c.codigo ? `<p class="ajuda">Código ${esc(c.codigo)}</p>` : ''}<div class="linha"><label class="campo"><span>Horas certificadas <small>opcional</small></span><input type="number" name="horas" id="f-horas" min="0" step="1" value="${esc(o.horas)}"></label>
+    return `<div class="linha"><label class="campo"><span>Horas certificadas <small>opcional</small></span><input type="number" name="horas" id="f-horas" min="0" step="1" value="${esc(o.horas)}"></label>
       <label class="campo"><span>Créditos <small>de ${c.min} a ${c.max}</small></span><input type="number" name="creditos" id="f-cr" min="${c.min}" max="${c.max}" step="1" value="${esc(o.creditos ?? c.min)}"></label></div>
       <p class="ajuda">Cada ${c.horasPorCredito} horas certificadas valem 1 crédito. Não pode ser aproveitado de outro programa.</p>
       ${radiosSit('atividade', o.situacao, 'situacao', (s) => !s.dispensa)}
