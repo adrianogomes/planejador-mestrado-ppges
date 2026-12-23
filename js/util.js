@@ -44,14 +44,23 @@
   }
 
   let tempoToast;
-  function avisar(texto, tipo = 'info') {
+  // Aviso rápido. Com `acao` ({ rotulo, fazer }), mostra um botão (ex.: Desfazer) e fica mais tempo na tela.
+  function avisar(texto, tipo = 'info', acao = null) {
     const el = document.getElementById('aviso-rapido');
     if (!el) return;
-    el.textContent = texto;
+    const txt = document.getElementById('aviso-texto');
+    const btn = document.getElementById('aviso-acao');
+    if (txt) txt.textContent = texto; else el.textContent = texto;
+    if (btn) {
+      btn.hidden = !acao;
+      btn.textContent = acao ? acao.rotulo : '';
+      btn.onclick = acao ? () => { el.classList.remove('visivel'); acao.fazer(); } : null;
+    }
     el.dataset.tipo = tipo;
+    el.classList.toggle('com-acao', !!acao);
     el.classList.add('visivel');
     clearTimeout(tempoToast);
-    tempoToast = setTimeout(() => el.classList.remove('visivel'), 3200);
+    tempoToast = setTimeout(() => el.classList.remove('visivel'), acao ? 7000 : 3200);
   }
 
   function semestreAtual(data = new Date()) {
