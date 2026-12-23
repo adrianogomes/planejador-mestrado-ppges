@@ -15,7 +15,7 @@ Uma nova interface para o planejador do PPGES, feita do zero em volta de como o 
 - **Salvar ou abrir**: arquivo .json, planilha .csv, resumo em texto para o orientador, impressão/PDF e "colar um plano". Abre arquivos da versão 1.
 - Celular primeiro: folhas que sobem de baixo, barra fixa com o total, alvos de toque de 44 px, contraste AA nos temas claro e escuro.
 - Botão de claro e escuro no topo (lua ou sol). Abre no modo claro e guarda a escolha no navegador.
-- Três paletas de cores: Suave (padrão, clara e neutra), Névoa (azul acinzentada) e Original (a primeira, mais forte). Troque em Mais opções > Cores da página ou na faixa do exemplo. A escolha fica guardada no navegador.
+- Três paletas de cores: Névoa (padrão, azul acinzentada), Suave (clara e neutra) e Original (a primeira, mais forte). Troque em Mais opções > Cores da página. A escolha fica guardada no navegador.
 
 ## Ajustes de usabilidade (12/2026)
 

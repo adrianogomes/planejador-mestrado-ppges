@@ -8,9 +8,10 @@ const CHAVE = 'ppges-planejador:plano:v1'; // mesma chave da versão 1: o plano 
 const CHAVE_MODO = 'ppges-planejador:modo';
 const CHAVE_PALETA = 'ppges-planejador:paleta';
 const CHAVE_TEMA = 'ppges-planejador:tema';
+const PALETA_PADRAO = 'nevoa';
 const PALETAS = [
+  { id: 'nevoa', nome: 'Névoa', desc: 'Azul acinzentada (padrão)', cores: ['#f3f6f8', '#35648f', '#a24b5b'] },
   { id: 'suave', nome: 'Suave', desc: 'Clara e neutra', cores: ['#f7f5f3', '#2a6f77', '#a3425b'] },
-  { id: 'nevoa', nome: 'Névoa', desc: 'Azul acinzentada', cores: ['#f3f6f8', '#35648f', '#a24b5b'] },
   { id: 'original', nome: 'Original', desc: 'A primeira, mais forte', cores: ['#ffe3dc', '#0a6870', '#990f3d'] },
 ];
 
@@ -879,14 +880,14 @@ function aplicarTema(t, gravar) {
 
 // ----- Cores -----
 function aplicarPaleta(id, gravar) {
-  if (!PALETAS.some((p) => p.id === id)) id = 'suave';
+  if (!PALETAS.some((p) => p.id === id)) id = PALETA_PADRAO;
   if (id === 'suave') document.documentElement.removeAttribute('data-paleta');
   else document.documentElement.setAttribute('data-paleta', id);
   for (const b of $$('[data-paleta]', document)) if (b.tagName === 'BUTTON') b.setAttribute('aria-pressed', String(b.dataset.paleta === id));
   if (gravar) store.gravar(CHAVE_PALETA, id);
 }
 function abrirCores() {
-  const atual = store.ler(CHAVE_PALETA) || 'suave';
+  const atual = store.ler(CHAVE_PALETA) || PALETA_PADRAO;
   abrir({
     titulo: 'Cores da página',
     sub: 'A escolha fica guardada neste navegador.',
@@ -906,7 +907,7 @@ function abrirMenu() {
       <button type="button" data-a="aluno">Dados do aluno<small>Nome, orientador, ingresso e semestres no quadro</small></button>
       <button type="button" data-a="marcos">Marcos do curso<small>Proficiência, qualificação, defesa e volume</small></button>
       <button type="button" data-a="arquivo">Salvar, abrir, resumo e PDF</button>
-      <button type="button" data-a="cores">Cores da página<small>Suave, Névoa ou Original</small></button>
+      <button type="button" data-a="cores">Cores da página<small>Névoa, Suave ou Original</small></button>
       ${S.exemplo ? '' : '<button type="button" data-a="exemplo">Ver um plano de exemplo<small>Seu plano continua guardado</small></button>'}
       ${S.exemplo ? '' : '<button type="button" class="perigo" data-a="zerar">Começar de novo<small>Apaga o plano deste navegador</small></button>'}
     </div>`,
@@ -995,10 +996,6 @@ document.addEventListener('click', (e) => {
   else if (a === 'ver-tudo') { S.verTudo = true; renderResumo(); $$('.pend')[4]?.querySelector('button')?.focus(); }
   else if (a === 'mais-semestre') mudar((p) => { p.preferencias.semestres = nSem() + 1; }, { msg: 'Mais um semestre no quadro' });
 });
-document.addEventListener('click', (e) => {
-  const b = e.target.closest('.faixa button[data-paleta]');
-  if (b) aplicarPaleta(b.dataset.paleta, true);
-});
 for (const r of $$('input[name=modo]')) r.addEventListener('change', () => {
   S.modo = r.value; store.gravar(CHAVE_MODO, S.modo); render();
 });
@@ -1041,7 +1038,7 @@ const salvo = store.ler(CHAVE);
 if (temConteudo(salvo)) { S.plano = normalizar(salvo); S.exemplo = false; }
 else { S.plano = planoExemplo(); S.exemplo = true; }
 aplicarTema(store.ler(CHAVE_TEMA) || 'claro', false);
-aplicarPaleta(store.ler(CHAVE_PALETA) || 'suave', false);
+aplicarPaleta(store.ler(CHAVE_PALETA) || PALETA_PADRAO, false);
 const modoSalvo = store.ler(CHAVE_MODO);
 if (modoSalvo === 'atual' || modoSalvo === 'plano') { S.modo = modoSalvo; $(`input[name=modo][value=${modoSalvo}]`).checked = true; }
 $('#programa').textContent = `${R.programa.sigla} · ${R.programa.nome}`;
