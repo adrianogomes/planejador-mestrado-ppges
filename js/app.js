@@ -11,23 +11,14 @@
 
   // ---------- Tema claro / escuro ----------
   const TEMAS = ['auto', 'claro', 'escuro'];
-  const ICONE_TEMA = {
-    auto: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></svg>',
-    claro: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
-    escuro: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg>',
-  };
   const NOME_TEMA = { auto: 'automático (segue o sistema)', claro: 'claro', escuro: 'escuro' };
   function aplicarTema(tema) {
     const raiz = document.documentElement;
     if (tema === 'claro') raiz.dataset.theme = 'light';
     else if (tema === 'escuro') raiz.dataset.theme = 'dark';
     else delete raiz.dataset.theme;
-    const b = document.getElementById('botao-tema');
-    if (b) {
-      b.innerHTML = ICONE_TEMA[tema];
-      b.title = `Tema: ${NOME_TEMA[tema]}. Clique para trocar.`;
-      b.setAttribute('aria-label', b.title);
-    }
+    const nome = document.getElementById('tema-nome');
+    if (nome) nome.textContent = `${NOME_TEMA[tema][0].toUpperCase()}${NOME_TEMA[tema].slice(1)}. Toque para trocar.`;
   }
   function temaAtual() {
     const t = armazenamento.ler(CHAVE_TEMA);
@@ -43,6 +34,8 @@
     grupoAtivo: null,
     resultado: null,
     ementas: new Set(),
+    ultimoSemestre: null, // último semestre escolhido pelo aluno: novos itens entram nele
+    salvoEm: null,
   };
 
   // ---------- Estado e persistência ----------
@@ -67,8 +60,17 @@
   }
 
   function salvar() {
+    const ind = document.getElementById('indicador-salvo');
     if (!armazenamento.gravar(CHAVE_PLANO, estado.plano)) {
       document.body.dataset.semArmazenamento = '1';
+      if (ind) { ind.textContent = 'Não foi possível salvar neste navegador. Use “Baixar arquivo”.'; ind.dataset.erro = '1'; }
+      return;
+    }
+    estado.salvoEm = new Date();
+    if (ind) {
+      const h = estado.salvoEm.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      ind.textContent = `Salvo neste navegador às ${h}`;
+      delete ind.dataset.erro;
     }
   }
 
@@ -212,8 +214,9 @@
         if (cr >= min) { classe = 'g-ok'; status = `✓ mínimo de ${min} cr atingido`; }
         else { classe = 'g-falta'; status = `faltam ${fmt(min - cr)} cr (mínimo ${min})`; }
       }
-      return `<button type="button" role="tab" class="aba-grupo ${classe}" data-acao="grupo" data-grupo="${g.id}" aria-selected="${g.id === estado.grupoAtivo}">
-        <strong>Grupo ${esc(g.id)}</strong><small>${esc(g.nome)}</small>
+      const nomeExtra = g.nome && g.nome !== `Grupo ${g.id}` ? `<small>${esc(g.nome)}</small>` : '';
+      return `<button type="button" class="aba-grupo ${classe}" data-acao="grupo" data-grupo="${g.id}" aria-pressed="${g.id === estado.grupoAtivo}">
+        <strong>Grupo ${esc(g.id)}</strong>${nomeExtra}
         <span class="aba-contador">${fmt(cr)} cr${n ? ` · ${n} ${n === 1 ? 'disciplina' : 'disciplinas'}` : ''}</span>
         <span class="aba-status">${status}</span></button>`;
     }).join('');
@@ -274,8 +277,8 @@
     const totalCr = estado.resultado.totais.disciplinas;
 
     document.getElementById('disciplinas').innerHTML = `
-      <div class="abas-grupos" role="tablist">${abas}</div>
-      <ul class="catalogo">${lista}</ul>
+      <div class="abas-grupos" role="group" aria-label="Escolha o grupo para ver as disciplinas">${abas}</div>
+      <ul class="catalogo" aria-label="Disciplinas do Grupo ${esc(estado.grupoAtivo)}">${lista}</ul>
       <div class="barra-acoes">
         <button type="button" class="btn btn-pequeno" data-acao="add-disc-livre">+ Outra disciplina</button>
         <span class="dica">Componentes não listados contam no Grupo ${esc(regras.disciplinas.grupoOutras || 'IV')} (IN II, Seção III, 3). Use “Aproveitada” para disciplinas de outros programas ou cursadas como aluno especial.</span>
@@ -463,8 +466,45 @@
   }
 
   function detalhesAbertos() {
-    if (estado.detalhes != null) return estado.detalhes;
-    return !window.matchMedia || window.matchMedia('(min-width: 1021px)').matches;
+    return estado.detalhes != null ? estado.detalhes : false;
+  }
+
+  // O que falta: cada pendência vira uma frase curta com um botão que leva ao lugar certo.
+  function oQueFalta(res) {
+    const regras = R();
+    const pend = res.checks.filter((c) => !c.limite && !c.ok);
+    const itens = [];
+    const atual = estado.modo === 'atual';
+    const falta = (c) => fmt(Math.max(0, (c.alvo || 0) - (c.atual || 0)));
+    const botao = (rot, alvo, grupo) => `<button type="button" class="btn btn-pequeno" data-acao="ir" data-alvo="${alvo}"${grupo ? ` data-grupo="${esc(grupo)}"` : ''}>${rot}</button>`;
+    for (const c of pend) {
+      if (c.id === 'total') itens.push({ o: 0, t: `Faltam <strong>${falta(c)}</strong> créditos no total`, d: 'Some disciplinas, estágio, seminário ou produções.', b: '' });
+      else if (c.id.startsWith('grupo-')) {
+        const g = c.id.slice(6);
+        itens.push({ o: 1, t: `Faltam <strong>${falta(c)}</strong> créditos no Grupo ${esc(g)}`, d: esc(nomeGrupo(g)), b: botao('Escolher', 'sec-disciplinas', g) });
+      } else if (c.id === 'disciplinas') itens.push({ o: 2, t: `Faltam <strong>${falta(c)}</strong> créditos em disciplinas`, d: `Mínimo de ${c.alvo}, sem contar estágio e seminário.`, b: botao('Escolher', 'sec-disciplinas') });
+      else if (c.id === 'estagio') itens.push({ o: 3, t: atual ? 'Concluir o estágio de docência' : 'Planejar o estágio de docência', d: c.detalhe ? esc(c.detalhe) : '', b: botao('Planejar', 'sec-estagio') });
+      else if (c.id === 'seminario') itens.push({ o: 4, t: atual ? 'Apresentar no Seminário de Andamento' : 'Planejar o Seminário de Andamento', d: c.detalhe ? esc(c.detalhe) : '', b: botao('Planejar', 'sec-seminario') });
+      else if (c.id === 'publicacao') itens.push({ o: 5, t: 'Publicação para a defesa', d: 'Artigo Qualis A1 a A4 ou produção tecnológica relevante.', b: botao('Planejar', 'sec-producoes') });
+    }
+    const etapas = pend.filter((c) => c.id.startsWith('req-'));
+    if (etapas.length) {
+      itens.push({ o: 6, t: atual ? `${etapas.length} ${etapas.length === 1 ? 'etapa do título ainda não concluída' : 'etapas do título ainda não concluídas'}` : `${etapas.length} ${etapas.length === 1 ? 'etapa do título sem semestre previsto' : 'etapas do título sem semestre previsto'}`,
+        d: etapas.map((c) => esc(c.nome.replace(/ aprovada$/, ''))).join(' · '), b: botao('Definir', 'sec-requisitos') });
+    }
+    if (!itens.length) return '';
+    itens.sort((a, b) => a.o - b.o);
+    return `<h3 class="painel-sub">${atual ? 'Ainda não concluído' : 'O que falta'}</h3>
+      <ol class="falta-lista">${itens.map((i) => `<li><div><span>${i.t}</span>${i.d ? `<small>${i.d}</small>` : ''}</div>${i.b}</li>`).join('')}</ol>`;
+  }
+
+  let tempoLeitor;
+  function anunciar(texto) {
+    clearTimeout(tempoLeitor);
+    tempoLeitor = setTimeout(() => {
+      const el = document.getElementById('status-leitor');
+      if (el && el.textContent !== texto) el.textContent = texto;
+    }, 900);
   }
 
   function renderPainel() {
@@ -479,36 +519,101 @@
     const grupo = (secao) => res.checks.filter((c) => c.secao === secao && c.id !== 'total').map(linhaCheck).join('');
     const limites = grupo('limites');
     const avisos = res.avisos.length ? `<h3 class="painel-sub">Avisos</h3><ul class="avisos">${[...new Set(res.avisos.map((a) => a.texto))].map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : '';
+    const p = estado.plano;
+    const vazio = !p.disciplinas.length && !p.estagio.length && !p.seminarios.length && !p.producoes.length;
+    const etapasPend = res.checks.filter((c) => c.id.startsWith('req-') && !c.ok).length;
+    const credPend = res.pendentes - etapasPend;
+    const faltaCr = Math.max(0, alvo - total.atual);
+    const excedente = total.atual > alvo ? ` <small class="excedente">${fmt(total.atual - alvo)} a mais que o mínimo</small>` : '';
+
+    let status;
+    if (vazio && estado.modo === 'plano') {
+      status = `<div class="painel-status inicio"><strong>Seu plano está vazio</strong><span>Comece pelas disciplinas. Este painel mostra o que falta a cada passo.</span>
+        <button type="button" class="btn btn-pequeno btn-primario" data-acao="ir" data-alvo="sec-disciplinas">Escolher disciplinas</button></div>`;
+    } else if (res.concluido) {
+      status = '<div class="painel-status ok"><strong>Requisitos atendidos</strong><span>O plano cumpre todas as exigências verificadas.</span></div>';
+    } else {
+      const titulo = faltaCr > 0 ? `Faltam ${fmt(faltaCr)} créditos` : credPend > 0 ? 'Total atingido, mas falta cumprir requisitos' : 'Créditos completos';
+      const partes = [];
+      if (credPend > 0) partes.push(`${credPend} ${credPend === 1 ? 'requisito' : 'requisitos'} de créditos`);
+      if (etapasPend > 0) partes.push(`${etapasPend} ${etapasPend === 1 ? 'etapa' : 'etapas'} do título`);
+      status = `<div class="painel-status ${faltaCr > 0 || credPend > 0 ? 'falta' : 'quase'}"><strong>${titulo}</strong><span>${partes.join(' · ') || 'Veja o que falta abaixo.'}</span></div>`;
+    }
 
     document.getElementById('painel').innerHTML = `
       <div class="painel-cartao">
-        <p class="painel-modo">${estado.modo === 'atual' ? 'Situação atual · só o que já foi concluído' : 'Plano completo · tudo o que está planejado'}</p>
+        <div class="modo" role="radiogroup" aria-label="O que contar no painel">
+          <button type="button" role="radio" data-modo="plano" aria-checked="${estado.modo === 'plano'}">Todo o plano</button>
+          <button type="button" role="radio" data-modo="atual" aria-checked="${estado.modo === 'atual'}">Só o concluído</button>
+        </div>
+        <p class="painel-modo">${estado.modo === 'atual' ? 'Contando só disciplinas aprovadas, atividades concluídas e créditos validados.' : 'Contando tudo o que está no plano, inclusive o que ainda vai cursar.'}</p>
         <div class="painel-total">
           <div class="anel-caixa">${anel(total.atual, alvo)}<div class="anel-texto"><strong>${fmt(total.atual)}</strong><span>de ${alvo} créditos</span></div></div>
-          <div class="painel-status ${res.concluido ? 'ok' : 'falta'}">
-            ${res.concluido ? '<strong>Requisitos atendidos</strong><span>O plano cumpre todas as exigências verificadas.</span>'
-              : `<strong>${res.pendentes} ${res.pendentes === 1 ? 'requisito pendente' : 'requisitos pendentes'}</strong><span>Veja a lista abaixo.</span>`}
-          </div>
+          ${status}
         </div>
-        <div class="barra-composicao" role="img" aria-label="Composição dos créditos">${barra}<i class="marca-alvo" style="left:${(alvo / soma) * 100}%"></i></div>
-        <ul class="legenda">${legenda}</ul>
-
+        <div class="barra-composicao" role="img" aria-label="Composição dos créditos: ${Object.keys(COR).map((k) => `${NOME[k]} ${fmt(comp[k])}`).join(', ')}">${barra}<i class="marca-alvo" style="left:${(alvo / soma) * 100}%"></i></div>
+        <ul class="legenda">${legenda}</ul>${excedente}
+        ${vazio && estado.modo === 'plano' ? '' : oQueFalta(res)}
+        ${avisos}
+        ${vazio ? '' : linhaDoTempo(res)}
         <details class="painel-detalhes" ${detalhesAbertos() ? 'open' : ''}>
-          <summary>Detalhes dos requisitos</summary>
+          <summary>Todos os requisitos e limites</summary>
           <h3 class="painel-sub">Créditos</h3>
           <ul class="checks">${grupo('creditos')}</ul>
           ${limites ? `<h3 class="painel-sub">Limites</h3><ul class="checks">${limites}</ul>` : ''}
           <h3 class="painel-sub">Outros requisitos</h3>
           <ul class="checks">${grupo('outros')}</ul>
-          ${avisos}
-          ${linhaDoTempo(res)}
         </details>
+        <p class="painel-salvar">O plano fica salvo só neste navegador. Baixe o arquivo para guardar uma cópia ou abrir em outro computador.
+          <button type="button" class="link-ementa" data-acao="salvar-arquivo">Baixar arquivo</button></p>
       </div>`;
+
+    const barraResumo = document.getElementById('barra-resumo');
+    if (barraResumo) {
+      barraResumo.hidden = false;
+      barraResumo.innerHTML = `<span class="br-num"><strong>${fmt(total.atual)}</strong> de ${alvo} cr</span>
+        <span class="br-pend ${res.concluido ? 'ok' : ''}">${res.concluido ? 'Tudo atendido' : `${res.pendentes} ${res.pendentes === 1 ? 'pendência' : 'pendências'}`}</span>
+        <button type="button" class="btn btn-pequeno btn-primario" data-acao="ver-painel">Ver o que falta</button>`;
+    }
+    anunciar(`${fmt(total.atual)} de ${alvo} créditos. ${res.concluido ? 'Requisitos atendidos.' : `${res.pendentes} ${res.pendentes === 1 ? 'pendência' : 'pendências'}.`}`);
   }
 
   // ---------- Ações ----------
+  // Novos itens entram no último semestre que o aluno escolheu; no começo, no semestre de ingresso.
   function semestrePadrao() {
+    const u = estado.ultimoSemestre;
+    if (u && E.parseSemestre(u) && (E.posicaoNoCurso(estado.plano.aluno.ingresso, u) ?? 1) >= 1) return u;
     return estado.plano.aluno.ingresso || semestreAtual();
+  }
+
+  // Remove itens guardando uma cópia para o botão Desfazer.
+  function removerComDesfazer(col, filtro, rotulo) {
+    const antes = estado.plano[col];
+    const removidos = antes.filter(filtro);
+    if (!removidos.length) return;
+    estado.plano[col] = antes.filter((x) => !filtro(x));
+    avisar(`${rotulo} removida do plano.`, 'info', {
+      rotulo: 'Desfazer',
+      fazer: () => {
+        const atuais = estado.plano[col];
+        estado.plano[col] = [...antes.filter((x) => removidos.includes(x) || atuais.includes(x)), ...atuais.filter((x) => !antes.includes(x))];
+        salvar();
+        render();
+        avisar('Item de volta ao plano.', 'ok');
+      },
+    });
+  }
+
+  const NOME_COL = { disciplinas: 'Disciplina', estagio: 'Atividade de estágio', seminarios: 'Edição do seminário', producoes: 'Produção' };
+
+  function irPara(alvo, grupo) {
+    if (grupo) { estado.grupoAtivo = grupo; render(); }
+    const el = document.getElementById(alvo);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const foco = el.querySelector('h2') || el;
+    foco.setAttribute('tabindex', '-1');
+    foco.focus({ preventScroll: true });
   }
 
   function setValor(bind, el) {
@@ -549,12 +654,14 @@
       case 'add-disc': {
         const d = regras.catalogo.find((x) => x.id === btn.dataset.id);
         if (!d) return;
-        p.disciplinas.push({ id: uid(), catalogoId: d.id, codigo: d.codigo, nome: d.nome, creditos: d.creditos, grupo: d.grupo, semestre: semestrePadrao(), situacao: 'planejada' });
-        avisar(`${d.nome} adicionada.`);
+        const sem = semestrePadrao();
+        p.disciplinas.push({ id: uid(), catalogoId: d.id, codigo: d.codigo, nome: d.nome, creditos: d.creditos, grupo: d.grupo, semestre: sem, situacao: 'planejada' });
+        const pos = E.posicaoNoCurso(p.aluno.ingresso, sem);
+        avisar(`${d.nome} entrou em ${sem}${pos >= 1 ? ` (${pos}º semestre)` : ''}. Troque o semestre no plano, se precisar.`);
         break;
       }
       case 'remover-cat':
-        p.disciplinas = p.disciplinas.filter((x) => x.catalogoId !== btn.dataset.id);
+        removerComDesfazer('disciplinas', (x) => x.catalogoId === btn.dataset.id, 'Disciplina');
         break;
       case 'add-disc-livre':
         p.disciplinas.push({ id: uid(), catalogoId: null, codigo: '', nome: '', creditos: 4, grupo: regras.disciplinas.grupoOutras || 'IV', semestre: semestrePadrao(), situacao: 'planejada' });
@@ -573,13 +680,20 @@
       }
       case 'remover': {
         const col = btn.dataset.col;
-        p[col] = p[col].filter((x) => x.id !== btn.dataset.id);
+        removerComDesfazer(col, (x) => x.id === btn.dataset.id, NOME_COL[col] || 'Item');
         break;
       }
+      case 'ir':
+        irPara(btn.dataset.alvo, btn.dataset.grupo);
+        return;
+      case 'ver-painel':
+        document.getElementById('painel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
       case 'novo-plano':
         if (!window.confirm('Começar um plano em branco? O plano atual será apagado deste navegador. Salve um arquivo antes, se quiser guardá-lo.')) return;
         estado.plano = planoVazio();
         estado.plano.aluno.ingresso = semestreAtual();
+        estado.ultimoSemestre = null;
         avisar('Novo plano iniciado.');
         break;
       case 'abrir': document.getElementById('arquivo-plano').click(); return;
@@ -618,6 +732,8 @@
       const el = ev.target.closest('[data-bind]');
       if (!el) return;
       setValor(el.dataset.bind, el);
+      const [colB, , campoB] = el.dataset.bind.split(':');
+      if (campoB === 'semestre' && colB !== 'requisitos' && el.value) estado.ultimoSemestre = el.value;
       salvar();
       // Selects e caixas de marcar mudam a estrutura da tela. Campos de texto não:
       // recriar a tela aqui roubaria o foco do campo que o usuário acabou de clicar.
@@ -625,6 +741,10 @@
       else renderParcial();
     });
     document.addEventListener('click', (ev) => {
+      // Menus do topo: fecham ao escolher uma opção ou ao clicar fora.
+      document.querySelectorAll('details.menu[open]').forEach((m) => {
+        if (!m.contains(ev.target) || ev.target.closest('.menu-lista button')) m.open = false;
+      });
       const btn = ev.target.closest('[data-acao]');
       if (btn && !btn.disabled) acao(btn);
       const m = ev.target.closest('button[data-modo]');
@@ -633,6 +753,10 @@
         armazenamento.gravar(CHAVE_MODO, estado.modo);
         render();
       }
+    });
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Escape') return;
+      document.querySelectorAll('details.menu[open]').forEach((m) => { m.open = false; m.querySelector('summary')?.focus(); });
     });
     document.getElementById('painel').addEventListener('toggle', (ev) => {
       if (ev.target.matches('.painel-detalhes')) estado.detalhes = ev.target.open;
