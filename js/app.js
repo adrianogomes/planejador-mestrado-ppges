@@ -53,7 +53,7 @@ function planoVazio() {
 }
 function normalizar(p) {
   const v = planoVazio();
-  p = p && typeof p === 'object' ? p : {};
+  p = p && typeof p === 'object' ? E.migrarPlano(R, p) : {};
   const lista = (x) => (Array.isArray(x) ? x.filter((i) => i && typeof i === 'object').map((i) => ({ ...i, id: i.id || uid() })) : []);
   return {
     aluno: { ...v.aluno, ...(p.aluno || {}) },
@@ -77,7 +77,7 @@ function planoExemplo() {
   p.disciplinas = [cat('AL5084', s(1), 'aprovada'), cat('AL5082', s(1), 'aprovada'), cat('AL5083', s(2), 'aprovada'), cat('AL5085', s(2), 'cursando')];
   p.estagio = [{ id: uid(), semestre: s(3), creditos: 2, situacao: 'planejada', descricao: 'Turma de graduação' }];
   p.seminarios = [{ id: uid(), semestre: s(2), creditos: 1, horas: 15, situacao: 'concluida', descricao: '' }, { id: uid(), semestre: s(3), creditos: 1, situacao: 'planejada', descricao: '' }];
-  p.producoes = [{ id: uid(), tipo: 'software', titulo: 'Ferramenta de apoio à pesquisa', descricao: '', semestre: s(4), situacao: 'planejada', creditos: 2, qualis: '' }];
+  p.producoes = [{ id: uid(), categoria: 'software', classes: ['registro'], bonus: [], titulo: 'Ferramenta de apoio à pesquisa', descricao: '', semestre: s(4), situacao: 'planejada' }];
   p.requisitos = { proficiencia: { concluido: true, semestre: s(1) }, qualificacao: { semestre: s(3) }, defesa: { semestre: s(4) }, volume: { semestre: s(4) } };
   return p;
 }
@@ -152,7 +152,7 @@ function achar(kind, id) {
 }
 function nomeItem(kind, o, req) {
   if (kind === 'disc') return o.nome || 'Disciplina sem nome';
-  if (kind === 'prod') return o.titulo || E.tipoProducao(R, o.tipo)?.tipo.nome || 'Produção';
+  if (kind === 'prod') return o.titulo || E.categoriaProducao(R, o.categoria)?.cat.nome || 'Produção';
   if (kind === 'req') return req?.nome || 'Marco';
   return o.descricao ? `${NOME_CURTO[kind]}: ${o.descricao}` : NOME_CURTO[kind];
 }
@@ -167,6 +167,8 @@ function classeSit(sit) {
   return '';
 }
 const tagGrupo = (g) => `<span class="tag" style="--c:${COR_GRUPO[g] || 'var(--g4)'}">Grupo ${esc(g)}</span>`;
+const tagProd = (o) => { const ref = E.categoriaProducao(R, o.categoria); return `<span class="tag" style="--c:var(--prod)" title="${esc(ref ? `${ref.cap.nome} · ${ref.cat.nome}` : 'Produção')}">${esc(ref ? nomeCurtoCat(ref.cat) : 'Produção')}</span>`; };
+const nomeCurtoCat = (cat) => cat.nome.replace(/\s*\(.*\)$/, '').split(' / ')[0];
 const tagTipo = (kind) => `<span class="tag" style="--c:var(--${kind})">${kind === 'est' ? 'Estágio' : kind === 'sem' ? 'Seminário' : 'Produção'}</span>`;
 
 // ---------- Render principal ----------
@@ -231,12 +233,30 @@ function renderResumo() {
   det.hidden = !ok.length;
   det.querySelector('summary').textContent = `${ok.length} ${ok.length === 1 ? 'requisito cumprido' : 'requisitos cumpridos'}`;
   det.querySelector('ul').innerHTML = ok.map((c) => `<li>${esc(c.nome)}${c.unidade ? ` <span>${fmt(c.atual)} de ${c.alvo}</span>` : c.detalhe ? ` <span>${esc(c.detalhe)}</span>` : ''}</li>`).join('');
+  renderLimitesProducao();
   const avisos = [...new Set(r.avisos.map((a) => a.texto))];
   $('#avisos').innerHTML = avisos.map((a) => `<li>${esc(a)}</li>`).join('');
 
   // Barra fixa
   $('#bm-num').textContent = `${fmt(t.total)} de ${alvo} créditos`;
   $('#bm-pend').textContent = pend.length ? `${pend.length} ${pend.length === 1 ? 'pendência' : 'pendências'}` : 'Nada pendente';
+}
+// Uso de cada teto das produções: global > capítulo > compartilhado > categoria > seção.
+function renderLimitesProducao() {
+  const det = $('#limites-prod');
+  if (!det) return;
+  const g = S.res.checks.find((c) => c.id === 'producao');
+  det.hidden = !g;
+  if (!g) return;
+  const uso = (n) => n.teto != null ? `${fmt(n.usado)} de ${n.teto}` : fmt(n.usado);
+  const sobra = (n) => n.informado > n.usado ? ` · ${fmt(n.informado)} informados` : '';
+  const cheio = (n) => n.teto != null && n.usado >= n.teto ? ' data-cheio="true"' : '';
+  det.querySelector('summary').textContent = `Produções: ${fmt(g.atual)} de ${g.alvo} créditos${g.informado > g.atual ? ` (${fmt(g.informado)} informados)` : ''}`;
+  const caps = S.res.producao.filter((c) => c.informado > 0);
+  det.querySelector('div').innerHTML = `<ul class="arvore">${caps.map((cap) => `<li${cheio(cap)}><strong>${esc(cap.nome)}</strong> <span>${uso(cap)}${sobra(cap)}</span>
+    <ul>${cap.compartilhados.filter((t) => t.informado > 0).map((t) => `<li${cheio(t)}>Teto comum de ${esc(t.nome)} <span>${uso(t)}</span></li>`).join('')}
+    ${cap.categorias.filter((c) => c.informado > 0).map((c) => `<li${cheio(c)}>${esc(c.nome)} <span>${uso(c)}${sobra(c)}</span>${c.secoes.some((x) => x.informado > 0) ? `<ul>${c.secoes.filter((x) => x.informado > 0).map((x) => `<li${cheio(x)}>${esc(x.nome)} <span>${uso(x)}${sobra(x)}</span></li>`).join('')}</ul>` : ''}</li>`).join('')}</ul></li>`).join('')}</ul>
+    <p class="ajuda">${esc(g.detalhe)} ${esc(R.producao.fonteTetoGlobal || '')}.</p>`;
 }
 const temItens = () => itensDoQuadro().some((i) => i.kind !== 'req');
 
@@ -289,7 +309,7 @@ function cartao(it, arrastar) {
   const c = creditosItem(kind, o);
   const conta = info.conta;
   const vale = conta && info.contabilizado < c ? ` · conta ${fmt(info.contabilizado)}` : '';
-  const tag = kind === 'disc' ? tagGrupo(o.grupo || R.disciplinas.grupoOutras) : tagTipo(kind);
+  const tag = kind === 'disc' ? tagGrupo(o.grupo || R.disciplinas.grupoOutras) : kind === 'prod' ? tagProd(o) : tagTipo(kind);
   const crTxt = sit.dispensa ? 'dispensa' : `${fmt(c)} cr${vale}`;
   const alerta = (info.avisos || []).filter((a) => a !== 'Sem semestre definido');
   const nomeSit = sit.nome.replace(' / cancelada', '');
@@ -307,9 +327,9 @@ function renderRegras() {
   const cards = [
     [R.creditosTotais, 'créditos no total para integralizar', 'Regimento, Art. 19, I'],
     [D.minimoTotal, `créditos em disciplinas, com pelo menos ${D.minimosPorGrupo.I} no Grupo I (${g('I')}) e ${D.minimosPorGrupo.II} no Grupo II (${g('II')})`, D.fonteMinimosPorGrupo],
-    [`${R.estagio.min} a ${R.estagio.max}`, `créditos de ${R.estagio.nome}${R.estagio.permiteDispensa ? ', com dispensa possível' : ''}`, R.estagio.fonte],
-    [`${R.seminario.min} a ${R.seminario.max}`, `créditos de ${R.seminario.nome}, em até ${R.seminario.maxEdicoes} edições; ${R.seminario.horasPorCredito} horas certificadas valem 1 crédito`, R.seminario.fonte],
-    [`até ${R.producao.maxCreditos}`, 'créditos por produções científicas e tecnológicas', R.producao.fonte],
+    [`${R.estagio.min} a ${R.estagio.max}`, `créditos de ${R.estagio.nome}${R.estagio.codigo ? ` (${R.estagio.codigo})` : ''}${R.estagio.permiteDispensa ? ', com dispensa possível' : ''}`, R.estagio.fonte],
+    [`${R.seminario.min} a ${R.seminario.max}`, `créditos de ${R.seminario.nome}${R.seminario.codigo ? ` (${R.seminario.codigo})` : ''}, em até ${R.seminario.maxEdicoes} edições; ${R.seminario.horasPorCredito} horas certificadas valem 1 crédito`, R.seminario.fonte],
+    [`até ${R.producao.tetoGlobal}`, `créditos por produções e atividades, com tetos por capítulo, categoria e bônus${R.producao.estagioContaNoTeto ? ', descontado o estágio' : '; o estágio não entra nesse teto'}`, R.producao.fonteTetoGlobal],
     [`até ${D.aproveitamentoMax}`, 'créditos aproveitados de outros cursos', D.fonteAproveitamento],
     [`${R.duracaoMaxSemestres}`, 'semestres de prazo máximo (24 meses)', R.fonteDuracao],
     ['A1 a A4', 'Qualis do artigo exigido para a defesa, ou produção tecnológica relevante', R.requisitoPublicacao.fonte],
@@ -345,6 +365,7 @@ function abrir({ titulo, sub = '', corpo, pe = '', abas = '' }) {
     ${pe ? `<div class="f-pe">${pe}</div>` : ''}
   </form>`;
   dlg.onclick = dlg.onsubmit = dlg.oninput = dlg.onchange = null;
+  delete dlg.dataset.item;
   if (!dlg.open) dlg.showModal();
   const foco = dlg.querySelector('[autofocus]');
   if (foco) foco.focus();
@@ -379,6 +400,7 @@ function abrirAdicionar({ sem, aba = 'disc', grupo = '' } = {}) {
     }
     abrir({ titulo: 'Adicionar ao plano', abas, corpo, pe });
     ligar();
+    atualizarValor();
   };
   const ligar = () => {
     dlg.onclick = (e) => {
@@ -400,7 +422,8 @@ function abrirAdicionar({ sem, aba = 'disc', grupo = '' } = {}) {
     dlg.oninput = (e) => {
       if (e.target.name === 'busca') { estado.busca = e.target.value; $('#lista-cat').innerHTML = listaCatalogo(estado); }
       if (e.target.name === 'horas') sincronizarHoras();
-      if (e.target.name === 'tipo') trocarTipo();
+      if (e.target.name === 'categoria') trocarCategoria();
+      else if (e.target.closest('#campos-cat')) atualizarValor();
     };
     dlg.onchange = (e) => {
       if (e.target.name === 'sem') { estado.sem = e.target.value; if ($('#lista-cat')) $('#lista-cat').innerHTML = listaCatalogo(estado); }
@@ -465,30 +488,131 @@ function formItem(kind, o) {
       <label class="campo"><span>Descrição <small>opcional</small></span><input type="text" name="descricao" id="f-desc" value="${esc(o.descricao)}" placeholder="Edição do seminário"></label>`;
   }
   if (kind === 'prod') {
-    const tipoSel = o.tipo || R.producao.grupos[0].tipos[0].id;
-    return `<label class="campo"><span>Tipo</span><select name="tipo" id="f-tipo">${R.producao.grupos.map((g) => `<optgroup label="${esc(g.nome)}${g.maxCreditos != null ? ` (até ${g.maxCreditos} cr)` : ''}">${g.tipos.map((t) => `<option value="${t.id}" ${t.id === tipoSel ? 'selected' : ''}>${esc(t.nome)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+    const catSel = o.categoria || '';
+    const P = R.producao;
+    const opcoes = P.capitulos.map((cap) => {
+      const cats = cap.categorias.filter((c) => c.calculo !== 'externo');
+      if (!cats.length) return '';
+      return `<optgroup label="${esc(cap.nome)}${cap.teto != null ? ` (até ${cap.teto} no capítulo)` : ''}">${cats.map((c) => `<option value="${c.id}" ${c.id === catSel ? 'selected' : ''}>${esc(c.nome)}${c.teto != null ? ` · até ${c.teto}` : ''}</option>`).join('')}</optgroup>`;
+    }).join('');
+    const antigo = o.migrado && o.tipoAntigo ? `<p class="caixa alerta">Esta produção veio do formato antigo (${esc(o.tipoAntigo)}${o.creditosAntigos != null ? `, ${esc(o.creditosAntigos)} créditos` : ''}). Confira a categoria, a classe e os bônus pela IN III e salve.</p>` : '';
+    return `${antigo}<label class="campo"><span>Categoria <small>IN III, Anexo I</small></span><select name="categoria" id="f-cat"><option value="" ${catSel ? '' : 'selected'} disabled>Escolha a categoria</option>${opcoes}</select></label>
       <label class="campo"><span>Título</span><input type="text" name="titulo" id="f-titulo" value="${esc(o.titulo)}" placeholder="Ex.: artigo sobre o tema da dissertação"></label>
-      <div id="campos-tipo">${camposTipo(tipoSel, o)}</div>
+      <div id="campos-cat">${camposCategoria(catSel, o)}</div>
       ${radiosSit('producao', o.situacao)}
       <label class="campo"><span>Descrição <small>opcional</small></span><textarea name="descricao" id="f-desc" rows="2" placeholder="Veículo, coautores, link">${esc(o.descricao)}</textarea></label>
-      <p class="ajuda">${esc(R.producao.observacao)}</p>`;
+      <p class="ajuda">${esc(P.observacao || '')} ${P.estagioContaNoTeto ? '' : 'O estágio em docência é lançado na aba Estágio e não entra no teto de produções.'}</p>`;
   }
   return '';
 }
-function camposTipo(tipoId, o = {}) {
-  const ref = E.tipoProducao(R, tipoId);
-  if (!ref) return '';
-  const t = ref.tipo, c = t.creditos || {};
-  let h = '';
-  if (t.qualis) h += `<label class="campo"><span>Qualis</span><select name="qualis" id="f-qualis"><option value="">Ainda não sei</option>${R.qualis.niveis.map((q) => `<option ${q === o.qualis ? 'selected' : ''}>${q}</option>`).join('')}</select><small>A1 a A4 atende a publicação exigida para a defesa.</small></label>`;
-  if (c.modo === 'editavel') h += `<label class="campo"><span>Créditos <small>de ${c.min} a ${c.max}</small></span><input type="number" name="creditos" id="f-cr" min="${c.min}" max="${c.max}" step="1" value="${esc(o.creditos ?? c.padrao)}"></label>`;
-  else if (c.modo === 'fixo') h += `<p class="caixa">Este tipo vale ${cr(c.valor)}.</p>`;
-  const lim = [t.maxItens != null ? `até ${t.maxItens} ${t.maxItens === 1 ? 'item' : 'itens'} deste tipo` : '', ref.grupo.maxCreditos != null ? `até ${ref.grupo.maxCreditos} créditos em ${ref.grupo.nome.toLowerCase()}` : ''].filter(Boolean);
-  if (lim.length) h += `<p class="ajuda">Limite: ${lim.join('; ')}.</p>`;
-  if (!t.qualis) h += `<label class="check"><input type="checkbox" name="relevante" id="f-rel" ${o.relevante ? 'checked' : ''}><span>O orientador considera esta produção relevante para a defesa (precisa de aprovação do Conselho)</span></label>`;
-  return `<div style="display:grid;gap:14px">${h}</div>`;
+const marcado = (lista, id) => (lista || []).includes(id) ? 'checked' : '';
+const crTxtCurto = (n) => `${fmt(n)} cr`;
+const valorOpcao = (x) => x.porQualis ? `${Object.entries(x.porQualis).map(([q, v]) => `${q} ${fmt(v)}`).join(', ')}; demais ${fmt(x.outros)}` : x.fator != null ? `× ${fmt(x.fator)}` : crTxtCurto(x.creditos);
+function caixas(nome, itens, sel, tipo = 'checkbox') {
+  return `<div class="opcoes">${itens.map((x) => `<label><input type="${tipo}" name="${nome}" value="${esc(x.id)}" ${marcado(sel, x.id)}><span>${esc(x.nome)}<small>${esc(valorOpcao(x))}${x.fonte ? ` · ${esc(x.fonte)}` : ''}</small></span></label>`).join('')}</div>`;
 }
-function trocarTipo() { const sel = $('#f-tipo'); if (sel) $('#campos-tipo').innerHTML = camposTipo(sel.value); }
+function grupoCampos(legenda, ajuda, corpo) {
+  return `<fieldset class="campo" style="border:0;padding:0;margin:0"><legend class="rot" style="padding:0;margin-bottom:6px">${legenda}${ajuda ? ` <small>${ajuda}</small>` : ''}</legend>${corpo}</fieldset>`;
+}
+// Campos de uma produção conforme o cálculo da categoria.
+function camposCategoria(catId, o = {}) {
+  const ref = E.categoriaProducao(R, catId);
+  if (!ref) return '<p class="ajuda">Escolha a categoria para ver as classes, os bônus e os tetos.</p>';
+  const { cat, cap } = ref;
+  const h = [];
+  if (cat.calculo === 'classe') {
+    h.push(grupoCampos('Classe', '', caixas('cl', cat.classes, o.classes, 'radio')));
+    if (cat.classes.some((c) => c.porQualis)) h.push(`<label class="campo"><span>Qualis do veículo <small>só na classe internacional</small></span><select name="qualis" id="f-qualis"><option value="">Ainda não sei</option>${R.qualis.niveis.map((q) => `<option ${q === o.qualis ? 'selected' : ''}>${q}</option>`).join('')}</select><small>A1 a A4 também atende a publicação exigida para a defesa.</small></label>`);
+    if ((cat.fatores || []).length) h.push(grupoCampos('Fatores', 'multiplicam o valor, sem arredondar', caixas('fator', cat.fatores, o.fatores)));
+  } else if (cat.calculo === 'baseBonus') {
+    h.push(grupoCampos('Base', `obrigatória; conta a maior${cat.tetoBase != null ? `, até ${cat.tetoBase}` : ''}`, caixas('cl', [...cat.base, ...(cat.baseOuBonus || [])], o.classes)));
+    h.push(grupoCampos('Bônus', `só com a base${cat.tetoBonus != null ? `; somam até ${cat.tetoBonus}` : ''}`, caixas('bonus', cat.bonus || [], o.bonus)));
+  } else if (cat.calculo === 'cumulativo') {
+    h.push(grupoCampos('Classes', 'somam entre si', caixas('cl', cat.classes, o.classes)));
+    if (cat.classes.some((c) => c.requer === 'tracao')) h.push(`<label class="check"><input type="checkbox" name="tracao" ${o.tracao ? 'checked' : ''}><span>Tração comprovada: venda ou contratação paga a cliente externo, ou investimento externo recebido</span></label>`);
+    if ((cat.bonus || []).length) h.push(grupoCampos('Bônus', 'só com ao menos uma classe', caixas('bonus', cat.bonus, o.bonus)));
+  } else if (cat.calculo === 'horas') {
+    h.push(`<label class="campo"><span>Horas certificadas</span><input type="number" name="horas" id="f-horas-ext" min="0" step="1" value="${esc(o.horas)}"><small>Somam com as de outras ações; cada bloco de ${cat.horasPorCredito} h vale 1 crédito.</small></label>`);
+    h.push(grupoCampos('Bônus', 'cada um vale uma vez no curso e exige ao menos 1 crédito por horas', caixas('bonus', cat.bonus || [], o.bonus)));
+  } else if (cat.calculo === 'edicao') {
+    h.push(`<label class="campo"><span>Edição do WPIES</span><input type="text" name="edicao" id="f-edicao" value="${esc(o.edicao)}" placeholder="Ano da edição"><small>Cada critério conta uma vez por edição.</small></label>`);
+    h.push(grupoCampos('O que você fez nesta edição', 'a participação é exigida para os demais', caixas('crit', cat.criterios, o.criterios)));
+  } else if (cat.calculo === 'conselho') {
+    h.push(`<label class="campo"><span>Créditos estimados</span><input type="number" name="creditosConselho" id="f-crc" min="0" step="0.5" value="${esc(o.creditosConselho)}"><small>O Conselho define a pontuação e o teto no pedido.</small></label>`);
+  }
+  if ((cat.mesmoAto || []).length) {
+    const par = cat.mesmoAto[0];
+    const nomes = par.map((id) => (cat.bonus || []).find((b) => b.id === id)?.nome || id);
+    h.push(`<label class="check"><input type="checkbox" name="mesmoAto" value="${esc(par.join(','))}" ${par.every((id) => (o.mesmoAto || []).includes(id)) ? 'checked' : ''}><span>${esc(nomes.join(' e '))} vieram do mesmo ato (contam uma vez)</span></label>`);
+  }
+  const lim = [
+    cat.teto != null ? `até ${cat.teto} em ${cat.nome.toLowerCase()}` : '',
+    ...(cat.secoes || []).map((x) => `${x.nome.toLowerCase()} até ${x.teto}`),
+    ...(cap.tetosCompartilhados || []).filter((t) => t.categorias.includes(cat.id)).map((t) => `até ${t.teto} somado com ${t.categorias.filter((id) => id !== cat.id).map((id) => E.categoriaProducao(R, id)?.cat.nome.toLowerCase() || id).join(', ')}`),
+    cap.teto != null ? `até ${cap.teto} no capítulo ${cap.nome.toLowerCase()}` : '',
+    cat.tetoPorItem != null ? `até ${cat.tetoPorItem} por item` : '',
+    cat.acumulo === 'maior' ? 'conta só o item de maior pontuação' : '',
+  ].filter(Boolean);
+  if (lim.length) h.push(`<p class="ajuda">Limites: ${esc(lim.join('; '))}. ${esc(cat.fonte)}.</p>`);
+  if (cat.observacao) h.push(`<p class="ajuda">${esc(cat.observacao)}</p>`);
+  h.push('<p class="caixa" id="f-vale" aria-live="polite"></p>');
+  // Autoria, vínculo e casos especiais
+  const extra = [];
+  extra.push(`<label class="check"><input type="checkbox" name="vinculado" ${o.vinculado === false ? '' : 'checked'}><span>Vinculada à dissertação, a projeto de P&amp;D&amp;I ou à linha do PPGES</span></label>`);
+  if (cat.autoria === 'orientador' || cat.autoria === 'orientador-computacao') extra.push(`<label class="check"><input type="checkbox" name="comOrientador" ${o.autoria?.comOrientador === false ? '' : 'checked'}><span>${cat.autoria === 'orientador' ? 'Em coautoria com o orientador' : 'Feita com o orientador'}</span></label>`);
+  if (cat.autoria === 'orientador-computacao') extra.push(`<label class="check"><input type="checkbox" name="computacao" ${o.autoria?.computacao === false ? '' : 'checked'}><span>Relacionada à Computação</span></label>`);
+  if (cat.permiteAnteriorIngresso) extra.push(`<label class="check"><input type="checkbox" name="docentePPGES" ${o.autoria?.docentePPGES === false ? '' : 'checked'}><span>Se foi publicada no ano anterior ao ingresso: com docente do PPGES e alinhada ao projeto</span></label>`);
+  if (cat.distribuiCoautores) extra.push(`<label class="campo"><span>Seu percentual entre os autores discentes do PPGES <small>vazio vale 100%</small></span><input type="number" name="percentual" id="f-perc" min="0" max="100" step="1" value="${esc(o.percentual)}"></label>`);
+  const outras = S.plano.producoes.filter((x) => x.id !== o.id);
+  if (outras.length) extra.push(`<label class="campo"><span>É revisão, nova versão ou parte de outra produção? <small>conta só a maior pontuação</small></span><select name="mesmoItemDe" id="f-mesmo"><option value="">Não</option>${outras.map((x) => `<option value="${esc(x.id)}" ${x.id === o.mesmoItemDe ? 'selected' : ''}>${esc(nomeItem('prod', x))}</option>`).join('')}</select></label>`);
+  if (cat.id !== 'artigo') extra.push(`<label class="check"><input type="checkbox" name="relevante" ${o.relevante ? 'checked' : ''}><span>O orientador considera esta produção relevante para a defesa (precisa de aprovação do Conselho)</span></label>`);
+  h.push(`<details class="mais"><summary>Autoria, vínculo e casos especiais</summary><div style="display:grid;gap:12px;margin-top:8px">${extra.join('')}</div></details>`);
+  return `<div style="display:grid;gap:14px">${h.join('')}</div>`;
+}
+const marcados = (f, nome) => $$(`input[name="${nome}"]:checked`, f).map((x) => x.value);
+// Lê os campos de produção do formulário.
+function lerProducao(f, base) {
+  const categoria = val(f, 'categoria');
+  const ref = E.categoriaProducao(R, categoria);
+  const { migrado, tipoAntigo, creditosAntigos, tipo, creditos, ...resto } = base;
+  const o = { id: resto.id, semestre: resto.semestre, categoria, titulo: val(f, 'titulo').trim(), descricao: val(f, 'descricao').trim(), situacao: val(f, 'situacao') };
+  if (!ref) return o;
+  const cat = ref.cat;
+  o.classes = marcados(f, 'cl');
+  if (f.elements.qualis) o.qualis = val(f, 'qualis');
+  if ((cat.fatores || []).length) o.fatores = marcados(f, 'fator');
+  if ((cat.bonus || []).length) o.bonus = marcados(f, 'bonus');
+  if (cat.calculo === 'horas') o.horas = val(f, 'horas');
+  if (cat.calculo === 'edicao') { o.edicao = val(f, 'edicao').trim(); o.criterios = marcados(f, 'crit'); }
+  if (cat.calculo === 'conselho') o.creditosConselho = val(f, 'creditosConselho');
+  if (f.elements.tracao) o.tracao = f.elements.tracao.checked;
+  const ato = f.elements.mesmoAto;
+  if (ato) o.mesmoAto = ato.checked ? ato.value.split(',') : [];
+  o.vinculado = f.elements.vinculado ? f.elements.vinculado.checked : true;
+  const autoria = {};
+  if (f.elements.comOrientador) autoria.comOrientador = f.elements.comOrientador.checked;
+  if (f.elements.computacao) autoria.computacao = f.elements.computacao.checked;
+  if (f.elements.docentePPGES) autoria.docentePPGES = autoria.alinhadoProjeto = f.elements.docentePPGES.checked;
+  o.autoria = autoria;
+  if (f.elements.percentual) o.percentual = val(f, 'percentual');
+  if (f.elements.mesmoItemDe) o.mesmoItemDe = val(f, 'mesmoItemDe');
+  o.relevante = !!f.elements.relevante?.checked;
+  return o;
+}
+// Mostra quanto o item vale enquanto o aluno preenche.
+function atualizarValor() {
+  const el = $('#f-vale');
+  const f = $('#fform');
+  if (!el || !f) return;
+  const o = lerProducao(f, { id: '_', semestre: '' });
+  const ref = E.categoriaProducao(R, o.categoria);
+  if (!ref) { el.textContent = ''; return; }
+  const v = E.creditosDaProducao(R, o);
+  const { avisos } = E.valorProducao(ref.cat, o);
+  const curso = ref.cat.calculo === 'horas' || ref.cat.calculo === 'edicao' ? ' Somado às outras do curso, o teto pode cortar parte.' : ' Os tetos acima do item podem cortar parte; o quadro mostra quanto conta.';
+  el.textContent = `Este item vale ${cr(v)} sozinho.${curso}${avisos.length ? ` ${avisos.join('. ')}.` : ''}`;
+}
+function trocarCategoria() { const sel = $('#f-cat'); if (sel) { $('#campos-cat').innerHTML = camposCategoria(sel.value, { id: dlg.dataset.item }); atualizarValor(); } }
 function sincronizarHoras() {
   const h = Number($('#f-horas')?.value), hpc = R.seminario.horasPorCredito;
   if (h > 0 && hpc) $('#f-cr').value = Math.max(R.seminario.min, Math.min(R.seminario.max, Math.floor(h / hpc)));
@@ -508,11 +632,8 @@ function lerForm(kind, f, base) {
     return out;
   }
   if (kind === 'prod') {
-    const tipo = val(f, 'tipo');
-    const t = E.tipoProducao(R, tipo)?.tipo;
-    return { ...o, tipo, titulo: val(f, 'titulo').trim(), descricao: val(f, 'descricao').trim(), situacao: sit,
-      qualis: t?.qualis ? val(f, 'qualis') : '', creditos: t?.creditos?.modo === 'editavel' ? val(f, 'creditos') : '',
-      relevante: !t?.qualis && !!f.elements.relevante?.checked };
+    if (!val(f, 'categoria')) { $('#f-cat').focus(); $('#f-cat').setAttribute('aria-invalid', 'true'); return null; }
+    return lerProducao(f, o);
   }
   return o;
 }
@@ -522,7 +643,7 @@ function abrirEditar(kind, id) {
   const o = achar(kind, id);
   if (!o) return;
   const info = S.res.itens[id] || {};
-  const avisos = (info.avisos || []).filter((a) => a !== 'Sem semestre definido');
+  const avisos = (info.avisos || []).filter((a) => a !== 'Sem semestre definido' && !(o.migrado && a.includes('formato antigo')));
   const titulo = kind === 'disc' ? esc(o.nome || 'Disciplina') : kind === 'prod' ? 'Produção' : NOME_CURTO[kind];
   abrir({
     titulo,
@@ -531,7 +652,9 @@ function abrirEditar(kind, id) {
       ${formItem(kind, o)}`,
     pe: '<button type="button" class="btn perigo esq" data-remover>Remover</button><button type="button" class="btn sec" data-fechar>Cancelar</button><button type="submit" class="btn pri">Salvar</button>',
   });
-  dlg.oninput = (e) => { if (e.target.name === 'horas') sincronizarHoras(); if (e.target.name === 'tipo') trocarTipo(); };
+  dlg.oninput = (e) => { if (e.target.name === 'horas') sincronizarHoras(); if (e.target.name === 'categoria') trocarCategoria(); else if (e.target.closest('#campos-cat')) atualizarValor(); };
+  dlg.dataset.item = id;
+  atualizarValor();
   dlg.onclick = (e) => {
     if (!e.target.closest('[data-remover]')) return;
     const nome = nomeItem(kind, o);
@@ -766,7 +889,8 @@ function linhasPorSemestre() {
     itens: itensDoQuadro().filter((i) => (s ? i.semestre === s : !i.semestre)).map((i) => {
       if (i.kind === 'req') return { nome: i.req.nome, det: i.o.concluido ? 'Concluído' : 'Previsto', cr: '' };
       const sit = E.situacao(R, KIND[i.kind].cat, i.o.situacao);
-      const g = i.kind === 'disc' ? `Grupo ${i.o.grupo}` : NOME_CURTO[i.kind] || E.tipoProducao(R, i.o.tipo)?.tipo.nome || '';
+      const cod = i.kind === 'est' ? R.estagio.codigo : i.kind === 'sem' ? R.seminario.codigo : '';
+      const g = i.kind === 'disc' ? `Grupo ${i.o.grupo}` : NOME_CURTO[i.kind] ? `${NOME_CURTO[i.kind]}${cod ? ` (${cod})` : ''}` : E.categoriaProducao(R, i.o.categoria)?.cat.nome || 'Produção';
       return { nome: nomeItem(i.kind, i.o), det: `${g} · ${sit.nome}`, cr: sit.dispensa ? 'dispensa' : fmt(creditosItem(i.kind, i.o)) };
     }),
   }));

@@ -7,7 +7,7 @@ Uma nova interface para o planejador do PPGES, feita do zero em volta de como o 
 - **Placar no topo**: quantos créditos de 24, com a barra dividida em disciplinas, estágio, seminário e produções, e os mínimos do Grupo I, Grupo II e disciplinas.
 - **O que falta**: cada pendência vira uma frase com um botão que leva direto à solução (ex.: "Faltam 4 créditos no Grupo I" abre o catálogo já filtrado no Grupo I). Mostra 4 por vez.
 - **Quadro por semestre**: uma coluna por semestre, com créditos de cada um, selo "Agora" e "Fora do prazo". Toque num item para mudar situação ou semestre; no computador dá para arrastar entre colunas.
-- **Adicionar num só lugar**: catálogo com busca, filtro por grupo e ementa; estágio, seminário (horas viram créditos) e produções (Qualis, créditos e limites do tipo).
+- **Adicionar num só lugar**: catálogo com busca, filtro por grupo e ementa; estágio, seminário (horas viram créditos) e produções (categoria, classe, Qualis, bônus e tetos da IN III).
 - **Marcos do curso**: proficiência, qualificação, defesa e volume, com semestre previsto ou "já concluí". A publicação para a defesa é calculada pelas produções.
 - **Exemplo navegável**: quem abre pela primeira vez vê um plano de exemplo (não é salvo) e um botão "Começar o meu plano", que pede só ingresso, quantos semestres e o nome.
 - **Desfazer** por 8 segundos em toda mudança, indicador "Salvo neste navegador às 14:32", confirmações dentro da tela (sem `confirm()`).
@@ -41,6 +41,7 @@ Descompacte e abra `index.html` no navegador, ou publique a pasta no GitHub Page
 ## Limites deste protótipo
 
 - Não foi aberto num navegador de verdade nesta rodada: os fluxos (adicionar, editar, remover e desfazer, marcos, trocar de modo, começar plano, abrir arquivo da v1) foram testados num navegador simulado, sem olhar o visual. Vale abrir no celular e no computador antes de mostrar aos colegas.
-- As suposições da v1 continuam (Anexo I da IN III não publicado, dispensa de estágio, Qualis A1 a A4). Ver o README da v1.
+- Produções pela IN III (12/2026), Anexo I: formulário por categoria, valor calculado na hora e painel com o uso de cada teto. As demais suposições da v1 continuam (dispensa de estágio, Qualis A1 a A4). Ver o README.
+- Nesta versão a página carrega só `data/regras.js`, `js/engine.js` e `js/app.js`; `js/editor-regras.js` e `js/exportar.js` são da v1 e não foram adaptados à IN III.
 
 Ferramenta não oficial: não substitui as normas do programa nem a análise da Secretaria e do Conselho.

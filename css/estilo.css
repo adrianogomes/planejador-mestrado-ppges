@@ -175,6 +175,12 @@ fieldset.modo .dica { margin-top: 6px; }
 .cumpridos ul { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 4px; font-size: 15px; }
 .cumpridos li::before { content: "✓ "; color: var(--ok); font-weight: 800; }
 .cumpridos li span { color: var(--mute); font-size: 14px; }
+.limites .arvore, .limites .arvore ul { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 4px; font-size: 15px; }
+.limites .arvore ul { padding-left: 16px; font-size: 14px; }
+.limites .arvore li::before { content: none; }
+.limites .arvore li[data-cheio="true"] > span { color: var(--warn); font-weight: 600; }
+.limites .ajuda { margin-top: 8px; }
+.mais summary { cursor: pointer; font-weight: 600; color: var(--teal); min-height: 44px; display: flex; align-items: center; }
 .avisos { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
 .avisos li { font-size: 14px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--warn); color: var(--ink); background: color-mix(in srgb, var(--warn) 8%, var(--card)); }
 .avisos li::before { content: "Atenção: "; font-weight: 700; color: var(--warn); }
