@@ -268,7 +268,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .producao { border: 1px solid var(--borda); border-left: 3px solid var(--c-prod); border-radius: var(--raio-p); padding: 12px 14px; margin-top: 10px; display: grid; gap: 10px; }
 .producao-topo { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
-.producao-topo > .chip { margin-bottom: 8px; }
+.producao-topo > .chip, .producao-topo > .chip-slot { margin-bottom: 8px; }
+.prod-opcoes { border: 1px solid var(--borda); border-radius: var(--raio-p); padding: 8px 12px 10px; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.prod-opcoes legend { font-size: 12.5px; color: var(--texto-2); padding: 0 4px; }
+.prod-autoria { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.aviso-migrado { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: space-between; background: var(--alerta-suave); color: var(--alerta); border-radius: var(--raio-p); padding: 8px 12px; font-size: 13.5px; }
 .producao-topo > .btn-icone { margin-left: auto; }
 
 .req-linha { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--borda); }
@@ -307,6 +311,9 @@ body[data-modo="atual"] .painel-modo { color: var(--c-sem); }
 .painel-detalhes summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--texto-2); padding: 6px 0; }
 .painel-sub { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--texto-3); margin: 14px 0 6px; }
 .checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.check-linha.nivel-capitulo { margin-left: 10px; }
+.check-linha.nivel-compartilhado, .check-linha.nivel-categoria { margin-left: 20px; }
+.check-linha.nivel-secao { margin-left: 30px; }
 .check-linha { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: var(--raio-p); background: var(--superficie-2); }
 .check-icone { width: 20px; height: 20px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: var(--sobre-primaria); margin-top: 1px; }
 .check-linha.ok .check-icone { background: var(--ok); }
@@ -602,3 +609,7 @@ body[data-modo="atual"] .painel-modo { color: var(--texto-2); }
   .acoes { width: 100%; justify-content: flex-end; }
 }
 @media print { .barra-resumo, .toast { display: none !important; } }
+.cat-regra { border-top: 1px solid var(--borda); padding: 8px 0; }
+.cat-regra summary { cursor: pointer; font-weight: 600; }
+.cat-regra summary small { font-weight: 400; color: var(--texto-3); margin-left: 6px; }
+.tabela-regras .sub-linha td { padding-top: 10px; color: var(--texto-3); }
