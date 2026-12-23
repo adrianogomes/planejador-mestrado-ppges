@@ -23,3 +23,11 @@
 - Estágio em docência fica fora do teto de 12 das produções.
 - Planos antigos são convertidos ao abrir, com aviso e botão "Já revisei" em cada produção convertida.
 - Códigos: Engenharia de Software Adversarial AL5175, Estágio em Docência AL5148, Seminário de Andamento AL5178.
+
+# Ajustes de usabilidade (12/2026)
+
+- Créditos por semestre, no painel: tocar num semestre mostra tudo o que cai nele (disciplinas, estágio, seminário, produções e etapas do título).
+- Painel diz em que semestre o plano termina e se está no prazo, ou quantos requisitos ainda faltam.
+- Produções ficam numa linha cada (título, categoria, semestre, situação, quanto vale e quanto conta, e o teto que cortou). Editar abre o formulário de sempre; produção nova já abre.
+- Selo da produção: "vale 1 · conta 0" quando um teto corta.
+- "x cr" virou "x créditos" em toda a tela e no PDF.
