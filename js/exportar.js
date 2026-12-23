@@ -18,6 +18,22 @@
     avisar('Arquivo do plano baixado.', 'ok');
   }
 
+  // Classe, base, bônus, fatores, horas e critérios marcados numa produção, em texto.
+  function detalheProducao(cat, p) {
+    const nomes = (lista, ids) => (lista || []).filter((x) => (ids || []).includes(x.id)).map((x) => x.nome);
+    const partes = [
+      ...nomes([...(cat.classes || []), ...(cat.base || [])], p.classes),
+      ...nomes(cat.fatores, p.fatores),
+      ...nomes([...(cat.baseOuBonus || []), ...(cat.bonus || [])], p.bonus).map((n) => `bônus: ${n}`),
+      ...nomes(cat.criterios, p.criterios),
+    ];
+    if (cat.calculo === 'horas' && p.horas) partes.push(`${p.horas} h`);
+    if (cat.calculo === 'edicao' && p.edicao) partes.unshift(`edição ${p.edicao}`);
+    if (cat.calculo === 'conselho' && p.creditosConselho) partes.push(`estimativa ${p.creditosConselho} cr`);
+    if (cat.distribuiCoautores && p.percentual !== undefined && p.percentual !== '' && Number(p.percentual) !== 100) partes.push(`${p.percentual}% dos créditos`);
+    return partes.join(' · ');
+  }
+
   // Lista única de itens, usada no CSV e no PDF.
   function itensDoPlano(estado) {
     const { regras, plano } = estado;
@@ -27,11 +43,11 @@
     const linhas = [];
     const add = (o) => linhas.push({ ...o, posicao: pos(o.semestre), contabilizado: res.itens[o.id]?.contabilizado ?? 0, conta: !!res.itens[o.id]?.conta, avisos: (res.itens[o.id]?.avisos || []).join(' | ') });
     for (const d of plano.disciplinas) add({ id: d.id, categoria: 'Disciplina', codigo: d.codigo || '', nome: d.nome || '(sem nome)', grupo: d.grupo ? `Grupo ${d.grupo}` : '', tipo: d.catalogoId ? 'Catálogo IN II' : 'Outra', semestre: d.semestre || '', creditos: Number(d.creditos) || 0, situacao: sit('disciplina', d.situacao), qualis: '', descricao: '' });
-    for (const a of plano.estagio) add({ id: a.id, categoria: regras.estagio.nome, codigo: '', nome: a.descricao || regras.estagio.nome, grupo: '', tipo: '', semestre: a.semestre || '', creditos: Number(a.creditos) || 0, situacao: sit('atividade', a.situacao), qualis: '', descricao: '' });
-    for (const a of plano.seminarios) add({ id: a.id, categoria: regras.seminario.nome, codigo: '', nome: a.descricao || regras.seminario.nome, grupo: '', tipo: a.horas ? `${a.horas} h certificadas` : '', semestre: a.semestre || '', creditos: Number(a.creditos) || 0, situacao: sit('atividade', a.situacao), qualis: '', descricao: '' });
+    for (const a of plano.estagio) add({ id: a.id, categoria: regras.estagio.nome, codigo: regras.estagio.codigo || '', nome: a.descricao || regras.estagio.nome, grupo: '', tipo: '', semestre: a.semestre || '', creditos: Number(a.creditos) || 0, situacao: sit('atividade', a.situacao), qualis: '', descricao: '' });
+    for (const a of plano.seminarios) add({ id: a.id, categoria: regras.seminario.nome, codigo: regras.seminario.codigo || '', nome: a.descricao || regras.seminario.nome, grupo: '', tipo: a.horas ? `${a.horas} h certificadas` : '', semestre: a.semestre || '', creditos: Number(a.creditos) || 0, situacao: sit('atividade', a.situacao), qualis: '', descricao: '' });
     for (const p of plano.producoes) {
-      const ref = E.tipoProducao(regras, p.tipo);
-      add({ id: p.id, categoria: 'Produção', codigo: '', nome: p.titulo || '(sem título)', grupo: ref?.grupo.nome || '', tipo: ref?.tipo.nome || p.tipo, semestre: p.semestre || '', creditos: E.creditosDaProducao(regras, p), situacao: sit('producao', p.situacao), qualis: p.qualis || '', descricao: p.descricao || '' });
+      const ref = E.categoriaProducao(regras, p.categoria);
+      add({ id: p.id, categoria: 'Produção', codigo: '', nome: p.titulo || '(sem título)', grupo: ref?.cap.nome || '', tipo: ref?.cat.nome || p.tipoAntigo || p.categoria || '', detalhe: ref ? detalheProducao(ref.cat, p) : '', semestre: p.semestre || '', creditos: res.itens[p.id]?.informado ?? E.valorProducao(regras, p), situacao: sit('producao', p.situacao), qualis: p.qualis || '', descricao: p.descricao || '' });
     }
     linhas.sort((a, b) => E.compararSemestres(a.semestre, b.semestre));
     return { linhas, res };
@@ -39,18 +55,18 @@
 
   function csv(estado) {
     const { linhas, res } = itensDoPlano(estado);
-    const cab = ['Categoria', 'Código', 'Nome / título', 'Grupo', 'Tipo', 'Semestre', 'Semestre do curso', 'Créditos informados', 'Créditos contabilizados', 'Situação', 'Qualis', 'Descrição', 'Avisos'];
+    const cab = ['Categoria', 'Código', 'Nome / título', 'Grupo / capítulo', 'Tipo / categoria', 'Classe, bônus e critérios', 'Semestre', 'Semestre do curso', 'Créditos informados', 'Créditos contabilizados', 'Situação', 'Qualis', 'Descrição', 'Avisos'];
     const cel = (v) => {
       const s = String(v ?? '');
       return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
     const num = (n) => String(n).replace('.', ',');
-    const rows = [cab, ...linhas.map((l) => [l.categoria, l.codigo, l.nome, l.grupo, l.tipo, l.semestre, l.posicao ?? '', num(l.creditos), num(l.contabilizado), l.situacao, l.qualis, l.descricao, l.avisos])];
+    const rows = [cab, ...linhas.map((l) => [l.categoria, l.codigo, l.nome, l.grupo, l.tipo, l.detalhe || '', l.semestre, l.posicao ?? '', num(l.creditos), num(l.contabilizado), l.situacao, l.qualis, l.descricao, l.avisos])];
     rows.push([]);
     rows.push(['Resumo', '', estado.modo === 'atual' ? 'Situação atual' : 'Plano completo']);
     for (const c of res.checks) {
       const v = typeof c.atual === 'number' ? `${num(c.atual)}${typeof c.alvo === 'number' ? ` / ${c.limite ? 'máx. ' : ''}${c.alvo}` : ''}` : '';
-      rows.push(['Requisito', '', c.nome, '', '', '', '', v, '', c.limite ? 'limite' : c.ok ? 'atendido' : 'pendente', '', c.fonte || '', '']);
+      rows.push(['Requisito', '', c.nome, '', '', '', '', '', v, '', c.limite ? 'limite' : c.ok ? 'atendido' : 'pendente', '', c.fonte || '', '']);
     }
     const texto = '﻿' + rows.map((r) => r.map(cel).join(';')).join('\r\n');
     baixar(`${nomeBase(estado)}.csv`, texto, 'text/csv;charset=utf-8');
@@ -60,7 +76,7 @@
   function tabelaItens(itens, mostrarSemestre) {
     return `<table class="p-itens"><colgroup><col style="width:54%"><col style="width:22%"><col style="width:8%"><col style="width:16%"></colgroup><thead><tr><th>Componente</th><th>${mostrarSemestre ? 'Semestre' : 'Grupo / tipo'}</th><th class="n">Créd.</th><th>Situação</th></tr></thead><tbody>
       ${itens.map((i) => `<tr class="${i.conta ? '' : 'p-inativo'}">
-        <td><span class="p-cat">${esc(i.categoria)}${mostrarSemestre && i.tipo && i.categoria === 'Produção' ? ` · ${esc(i.tipo)}` : ''}</span>${i.codigo ? `<span class="p-cod">${esc(i.codigo)}</span> ` : ''}${esc(i.nome)}${i.qualis ? ` <span class="p-cod">Qualis ${esc(i.qualis)}</span>` : ''}${i.descricao ? `<div class="p-desc">${esc(i.descricao)}</div>` : ''}${i.avisos ? `<div class="p-aviso">${esc(i.avisos)}</div>` : ''}</td>
+        <td><span class="p-cat">${esc(i.categoria)}${mostrarSemestre && i.tipo && i.categoria === 'Produção' ? ` · ${esc(i.tipo)}` : ''}</span>${i.codigo ? `<span class="p-cod">${esc(i.codigo)}</span> ` : ''}${esc(i.nome)}${i.qualis ? ` <span class="p-cod">Qualis ${esc(i.qualis)}</span>` : ''}${i.detalhe ? `<div class="p-desc">${esc(i.detalhe)}</div>` : ''}${i.descricao ? `<div class="p-desc">${esc(i.descricao)}</div>` : ''}${i.avisos ? `<div class="p-aviso">${esc(i.avisos)}</div>` : ''}</td>
         <td>${esc(mostrarSemestre ? (i.semestre ? `${i.semestre}${i.posicao >= 1 ? ` · ${i.posicao}º` : ''}` : '—') : [i.grupo, i.tipo].filter(Boolean).join(' · '))}</td>
         <td class="n">${i.contabilizado !== i.creditos ? `${fmt(i.contabilizado)}<small>/${fmt(i.creditos)}</small>` : fmt(i.creditos)}</td>
         <td>${esc(i.situacao)}</td></tr>`).join('')}
@@ -95,13 +111,13 @@
     blocos.push({ titulo: regras.estagio.nome, info: minTxt(chk('estagio'), 'mínimo'), itens: est });
     const sem = linhas.filter((l) => l.categoria === regras.seminario.nome);
     blocos.push({ titulo: 'Seminários de Andamento', info: minTxt(chk('seminario'), 'mínimo'), itens: sem });
-    for (const gp of regras.producao.grupos) {
-      const itens = linhas.filter((l) => l.categoria === 'Produção' && l.grupo === gp.nome);
+    for (const cap of regras.producao.capitulos || []) {
+      const itens = linhas.filter((l) => l.categoria === 'Produção' && l.grupo === cap.nome);
       if (!itens.length) continue;
       const soma = itens.reduce((t, i) => t + i.contabilizado, 0);
-      blocos.push({ titulo: gp.nome, info: `<span>${fmt(soma)} créditos${gp.maxCreditos != null ? ` · máx. ${gp.maxCreditos}` : ''}</span>`, itens });
+      blocos.push({ titulo: `Produções · ${cap.nome}`, info: `<span>${fmt(soma)} créditos${cap.teto != null ? ` · máx. ${cap.teto}` : ''}</span>`, itens });
     }
-    const orf = linhas.filter((l) => l.categoria === 'Produção' && !regras.producao.grupos.some((g) => g.nome === l.grupo));
+    const orf = linhas.filter((l) => l.categoria === 'Produção' && !(regras.producao.capitulos || []).some((c) => c.nome === l.grupo));
     if (orf.length) blocos.push({ titulo: 'Outras produções', info: '', itens: orf });
     return blocos.map((b) => `<section class="p-sem"><h3>${esc(b.titulo)} ${b.info}</h3>${b.itens.length ? tabelaItens(b.itens, true) : '<p class="p-desc">Nada planejado.</p>'}</section>`).join('');
   }
@@ -114,7 +130,7 @@
     const est = chk('estagio');
     const sem = chk('seminario');
     const prods = linhas.filter((l) => l.categoria === 'Produção' && l.conta);
-    const artigos = prods.filter((l) => /artigo/i.test(l.tipo)).length;
+    const artigos = prods.filter((l) => estado.plano.producoes.some((p) => p.id === l.id && p.categoria === 'artigo')).length;
     const obrig = res.checks.filter((c) => !c.limite);
     const atingidos = obrig.filter((c) => c.ok).length;
     const pct = (a, b) => Math.max(0, Math.min(100, b ? (a / b) * 100 : 0));
@@ -129,7 +145,7 @@
       ${card('Requisitos atingidos', String(atingidos), obrig.length, atingidos === obrig.length ? 'Todos os requisitos verificados.' : `${obrig.length - atingidos} pendente(s), detalhes na última página.`, atingidos === obrig.length)}
       ${card(regras.estagio.nome, est.dispensa ? 'Dispensa' : fmt(est.atual), est.dispensa ? null : `${est.alvo} a ${est.maximo}`, '', est.ok, false)}
       ${card('Seminário de Andamento', fmt(sem.atual), `${sem.alvo} a ${sem.maximo}`, `${linhas.filter((l) => l.categoria === regras.seminario.nome && l.conta).length} edição(ões)`, sem.ok, false)}
-      ${card('Produções e artigos', fmt(res.totais.producao), regras.producao.maxCreditos != null ? `máx. ${regras.producao.maxCreditos}` : null, `${prods.length} produção(ões), ${artigos} artigo(s) · Publicação para a defesa: ${pub?.ok ? 'atendida' : 'pendente'}`, pub ? pub.ok : null, false)}
+      ${card('Produções e artigos', fmt(res.totais.producao), chk('producao') ? `máx. ${fmt(chk('producao').alvo)}` : null, `${prods.length} produção(ões), ${artigos} artigo(s) · Publicação para a defesa: ${pub?.ok ? 'atendida' : 'pendente'}`, pub ? pub.ok : null, false)}
     </div>`;
   }
 
