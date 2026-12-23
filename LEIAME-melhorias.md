@@ -31,3 +31,12 @@
 - Produções ficam numa linha cada (título, categoria, semestre, situação, quanto vale e quanto conta, e o teto que cortou). Editar abre o formulário de sempre; produção nova já abre.
 - Selo da produção: "vale 1 · conta 0" quando um teto corta.
 - "x cr" virou "x créditos" em toda a tela e no PDF.
+
+# Tema mais bonito (12/2026)
+
+- Cores novas em índigo, no tema claro e no escuro, com sombras leves e um leve tom no fundo do topo da página.
+- Tipografia: fontes do sistema (Segoe UI Variable no Windows), títulos com espaçamento ajustado e números alinhados no painel.
+- Campos com anel suave ao receber o foco.
+- Dados do aluno recolhível: o título vira um botão; recolhido, mostra nome, matrícula, ingresso e orientação numa linha. Abre recolhido quando o nome já está preenchido, e a escolha fica salva no navegador.
+- Botão Exportar com ícone e uma seta que indica o menu.
+- O layout e o jeito de usar não mudaram.
