@@ -10,9 +10,14 @@ const CHAVE_PALETA = 'ppges-planejador:paleta';
 const CHAVE_TEMA = 'ppges-planejador:tema';
 const PALETA_PADRAO = 'nevoa';
 const PALETAS = [
-  { id: 'nevoa', nome: 'Névoa', desc: 'Azul acinzentada (padrão)', cores: ['#f3f6f8', '#35648f', '#a24b5b'] },
+  { id: 'nevoa', nome: 'Névoa', desc: 'Azul acinzentada (padrão)', cores: ['#edf2f6', '#264d75', '#963f50'] },
   { id: 'suave', nome: 'Suave', desc: 'Clara e neutra', cores: ['#f7f5f3', '#2a6f77', '#a3425b'] },
   { id: 'original', nome: 'Original', desc: 'A primeira, mais forte', cores: ['#ffe3dc', '#0a6870', '#990f3d'] },
+  // Outros tons do Névoa: ficam fora do menu, mas valem como PALETA_PADRAO (ver css/estilo.css).
+  { id: 'nevoa-atual', nome: 'Névoa (tom anterior)', oculta: true, cores: ['#f3f6f8', '#35648f', '#a24b5b'] },
+  { id: 'nevoa-clara', nome: 'Névoa clara', oculta: true, cores: ['#f7f9fb', '#3e6f9a', '#a24b5b'] },
+  { id: 'nevoa-ardosia', nome: 'Névoa ardósia', oculta: true, cores: ['#f2f4f5', '#455f75', '#9a4a58'] },
+  { id: 'nevoa-lavanda', nome: 'Névoa lavanda', oculta: true, cores: ['#f4f5f9', '#45578e', '#a0475f'] },
 ];
 
 // ---------- Utilidades ----------
@@ -891,7 +896,7 @@ function abrirCores() {
   abrir({
     titulo: 'Cores da página',
     sub: 'A escolha fica guardada neste navegador.',
-    corpo: `<div class="paletas" role="group" aria-label="Paletas">${PALETAS.map((p) => `<button type="button" data-paleta="${p.id}" aria-pressed="${p.id === atual}"><span class="amostra" aria-hidden="true">${p.cores.map((c) => `<i style="background:${c}"></i>`).join('')}</span>${esc(p.nome)}<small>${esc(p.desc)}</small></button>`).join('')}</div>`,
+    corpo: `<div class="paletas" role="group" aria-label="Paletas">${PALETAS.filter((p) => !p.oculta).map((p) => `<button type="button" data-paleta="${p.id}" aria-pressed="${p.id === atual}"><span class="amostra" aria-hidden="true">${p.cores.map((c) => `<i style="background:${c}"></i>`).join('')}</span>${esc(p.nome)}<small>${esc(p.desc)}</small></button>`).join('')}</div>`,
   });
   dlg.onclick = (e) => {
     const b = e.target.closest('button[data-paleta]');

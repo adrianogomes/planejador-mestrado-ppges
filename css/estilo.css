@@ -30,8 +30,31 @@
   --peso-titulo: 700;
   --r: 14px;
 }
-/* Paleta "Névoa": fria, azul-acinzentada */
+/* Paleta "Névoa": fria, azul-acinzentada (tom "profunda", o padrão) */
 :root[data-paleta=nevoa] {
+  --bg: light-dark(#edf2f6, #161a1d);
+  --bg2: light-dark(#e3e9ef, #1c2125);
+  --card: light-dark(#ffffff, #242a2f);
+  --ink: light-dark(#1a2025, #e6ebee);
+  --mute: light-dark(#4f5a63, #b1bbc2);
+  --line: light-dark(#d1dae2, #353d43);
+  --ctl: light-dark(#76838e, #85919a);
+  --teal: light-dark(#264d75, #93bbe0);
+  --teal-ink: light-dark(#ffffff, #121d27);
+  --claret: light-dark(#963f50, #eaa5b1);
+  --g3: light-dark(#6f581c, #dcc78e);
+  --g4: light-dark(#43525f, #b5c3cf);
+  --sel: light-dark(#d3e0ed, #2c3a47);
+  --sel-ink: light-dark(#1b3d5e, #d6e6f4);
+  --faixa: light-dark(#d6e2ed, #24303a);
+  --faixa-ink: light-dark(#152a40, #dde8f2);
+}
+/* Outros tons do Névoa, guardados para trocar fácil. Não aparecem no menu.
+   Para usar um deles como padrão, troque PALETA_PADRAO em js/app.js pelo id
+   (nevoa-atual, nevoa-clara, nevoa-ardosia ou nevoa-lavanda).
+   No modo escuro, todos usam o escuro do Névoa. */
+/* Névoa atual: o tom anterior */
+:root[data-paleta=nevoa-atual] {
   --bg: light-dark(#f3f6f8, #161a1d);
   --bg2: light-dark(#ebf0f3, #1c2125);
   --card: light-dark(#ffffff, #242a2f);
@@ -48,6 +71,63 @@
   --sel-ink: light-dark(#244b6e, #d6e6f4);
   --faixa: light-dark(#e1eaf2, #24303a);
   --faixa-ink: light-dark(#1e3449, #dde8f2);
+}
+/* Névoa clara: fundo quase branco, azul mais leve */
+:root[data-paleta=nevoa-clara] {
+  --bg: light-dark(#f7f9fb, #161a1d);
+  --bg2: light-dark(#eff3f6, #1c2125);
+  --card: light-dark(#ffffff, #242a2f);
+  --ink: light-dark(#20262a, #e6ebee);
+  --mute: light-dark(#58646d, #b1bbc2);
+  --line: light-dark(#e1e7ec, #353d43);
+  --ctl: light-dark(#8794a0, #85919a);
+  --teal: light-dark(#3e6f9a, #93bbe0);
+  --teal-ink: light-dark(#ffffff, #121d27);
+  --claret: light-dark(#a24b5b, #eaa5b1);
+  --g3: light-dark(#7a6224, #dcc78e);
+  --g4: light-dark(#4f5e6c, #b5c3cf);
+  --sel: light-dark(#e5eef6, #2c3a47);
+  --sel-ink: light-dark(#2a5478, #d6e6f4);
+  --faixa: light-dark(#eaf1f7, #24303a);
+  --faixa-ink: light-dark(#22394f, #dde8f2);
+}
+/* Névoa ardosia: mais cinza, menos azul */
+:root[data-paleta=nevoa-ardosia] {
+  --bg: light-dark(#f2f4f5, #161a1d);
+  --bg2: light-dark(#e9edef, #1c2125);
+  --card: light-dark(#ffffff, #242a2f);
+  --ink: light-dark(#1f2427, #e6ebee);
+  --mute: light-dark(#57616a, #b1bbc2);
+  --line: light-dark(#d9dfe3, #353d43);
+  --ctl: light-dark(#838c94, #85919a);
+  --teal: light-dark(#455f75, #93bbe0);
+  --teal-ink: light-dark(#ffffff, #121d27);
+  --claret: light-dark(#9a4a58, #eaa5b1);
+  --g3: light-dark(#75602a, #dcc78e);
+  --g4: light-dark(#4f5a64, #b5c3cf);
+  --sel: light-dark(#dfe5ea, #2c3a47);
+  --sel-ink: light-dark(#2f4759, #d6e6f4);
+  --faixa: light-dark(#e2e8ec, #24303a);
+  --faixa-ink: light-dark(#23313c, #dde8f2);
+}
+/* Névoa lavanda: azul com um toque de violeta */
+:root[data-paleta=nevoa-lavanda] {
+  --bg: light-dark(#f4f5f9, #161a1d);
+  --bg2: light-dark(#ebedf4, #1c2125);
+  --card: light-dark(#ffffff, #242a2f);
+  --ink: light-dark(#1f2230, #e6ebee);
+  --mute: light-dark(#5a5f70, #b1bbc2);
+  --line: light-dark(#dcdfea, #353d43);
+  --ctl: light-dark(#868b9c, #85919a);
+  --teal: light-dark(#45578e, #93bbe0);
+  --teal-ink: light-dark(#ffffff, #121d27);
+  --claret: light-dark(#a0475f, #eaa5b1);
+  --g3: light-dark(#7a6224, #dcc78e);
+  --g4: light-dark(#535a72, #b5c3cf);
+  --sel: light-dark(#e1e4f2, #2c3a47);
+  --sel-ink: light-dark(#323e6b, #d6e6f4);
+  --faixa: light-dark(#e5e8f4, #24303a);
+  --faixa-ink: light-dark(#252d4d, #dde8f2);
 }
 /* Paleta "Original": a primeira versão, mais forte */
 :root[data-paleta=original] {
