@@ -109,7 +109,7 @@
       <td><button type="button" class="btn btn-icone btn-fantasma" data-regras="rm-disc" data-i="${i}" aria-label="Remover disciplina">✕</button></td>
     </tr>`).join('');
     return `
-      <p class="dica">O id interno precisa ser único. Ele existe porque a IN II repete o código AL5130 e tem uma disciplina sem código.</p>
+      <p class="dica">O id interno precisa ser único. Ele existe porque a IN II repete o código AL5130.</p>
       <div class="grade grade-4">${grupos.map((g, i) => campo(`Nome do Grupo ${esc(g.id)}`, inp(`grupos.${i}.nome`))).join('')}</div>
       <div class="tabela-rolagem"><table class="tabela-regras">
         <thead><tr><th>Código</th><th>Nome</th><th>Créd.</th><th>Grupo</th><th>Id interno</th><th>Ementa</th><th></th></tr></thead>
@@ -136,12 +136,14 @@
       </div>
       <h3 class="sub">${esc(rascunho.estagio.nome)}</h3>
       <div class="grade grade-4">
+        ${campo('Código', inp('estagio.codigo'), 'campo-curto')}
         ${campo('Mínimo', inp('estagio.min', 'num', 'min="0"'))}
         ${campo('Máximo', inp('estagio.max', 'num', 'min="0"'))}
         <label class="check">${inp('estagio.permiteDispensa', 'bool')} Permite dispensa</label>
       </div>
       <h3 class="sub">${esc(rascunho.seminario.nome)}</h3>
       <div class="grade grade-4">
+        ${campo('Código', inp('seminario.codigo'), 'campo-curto')}
         ${campo('Mínimo', inp('seminario.min', 'num', 'min="0"'))}
         ${campo('Máximo', inp('seminario.max', 'num', 'min="0"'))}
         ${campo('Máximo de edições', inp('seminario.maxEdicoes', 'numnull', 'min="0"'))}

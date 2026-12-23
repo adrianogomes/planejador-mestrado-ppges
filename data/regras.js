@@ -181,12 +181,14 @@ window.REGRAS_PPGES = {
       "ementa": "Ciclo de vida de artefatos; reprodutibilidade; documentação e empacotamento; ambientes virtuais e repositórios; preparação para avaliação de artefatos em eventos."
     },
     {
-      "id": "ES-ADVERSARIAL",
-      "codigo": "",
+      "id": "AL5175",
+      "codigo": "AL5175",
       "nome": "Engenharia de Software Adversarial",
       "creditos": 4,
       "grupo": "II",
-      "observacao": "Sem código na IN II",
+      "idsAntigos": [
+        "ES-ADVERSARIAL"
+      ],
       "ementa": "Sistemas adversariais; ameaças e superfícies de ataque; IA generativa no ciclo de vida do software; observabilidade; explicabilidade; governança; limites éticos."
     },
     {
@@ -282,6 +284,7 @@ window.REGRAS_PPGES = {
   ],
   "estagio": {
     "nome": "Estágio Supervisionado de Docência",
+    "codigo": "AL5148",
     "min": 1,
     "max": 4,
     "fonte": "Regimento, Art. 19, II; IN II, Seção I, 1, iv",
@@ -290,6 +293,7 @@ window.REGRAS_PPGES = {
   },
   "seminario": {
     "nome": "Seminário de Andamento",
+    "codigo": "AL5178",
     "min": 1,
     "max": 4,
     "maxEdicoes": 4,

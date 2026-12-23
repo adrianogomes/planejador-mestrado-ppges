@@ -51,7 +51,7 @@
     p = p && typeof p === 'object' ? p : {};
     return {
       aluno: { ...v.aluno, ...(p.aluno || {}) },
-      disciplinas: Array.isArray(p.disciplinas) ? p.disciplinas : [],
+      disciplinas: Array.isArray(p.disciplinas) ? E.migrarDisciplinas(p.disciplinas, estado.regras) : [],
       estagio: Array.isArray(p.estagio) ? p.estagio : [],
       seminarios: Array.isArray(p.seminarios) ? p.seminarios : [],
       producoes: Array.isArray(p.producoes) ? E.migrarProducoes(p.producoes, estado.regras).producoes : [],
@@ -332,14 +332,14 @@
   function renderEstagio() {
     const c = R().estagio;
     document.getElementById('nome-estagio').textContent = c.nome;
-    document.getElementById('dica-est').textContent = `De ${c.min} a ${c.max} créditos.${c.permiteDispensa ? ' Pode haver dispensa por experiência prévia no ensino superior (IN VI, Art. 5º).' : ''}`;
+    document.getElementById('dica-est').textContent = `${c.codigo ? `${c.codigo} · ` : ''}De ${c.min} a ${c.max} créditos.${c.permiteDispensa ? ' Pode haver dispensa por experiência prévia no ensino superior (IN VI, Art. 5º).' : ''}`;
     renderAtividade('estagio', c, 'estagio', !!c.permiteDispensa);
   }
 
   function renderSeminarios() {
     const c = R().seminario;
     document.getElementById('nome-seminario').textContent = c.nome;
-    document.getElementById('dica-sem').textContent = `Apresentar em pelo menos uma edição. De ${c.min} a ${c.max} créditos${c.horasPorCredito ? `, 1 crédito a cada ${c.horasPorCredito} horas certificadas` : ''}. Não pode ser aproveitado de outro programa.`;
+    document.getElementById('dica-sem').textContent = `${c.codigo ? `${c.codigo} · ` : ''}Apresentar em pelo menos uma edição. De ${c.min} a ${c.max} créditos${c.horasPorCredito ? `, 1 crédito a cada ${c.horasPorCredito} horas certificadas` : ''}. Não pode ser aproveitado de outro programa.`;
     renderAtividade('seminarios', c, 'seminarios', false);
   }
 

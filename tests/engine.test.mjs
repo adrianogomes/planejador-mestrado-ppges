@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const { avaliar, validarRegras, posicaoNoCurso, calcularProducoes, valorProducao, migrarProducao, migrarProducoes } = require('../js/engine.js');
+const { avaliar, validarRegras, posicaoNoCurso, calcularProducoes, valorProducao, migrarProducao, migrarProducoes, migrarDisciplinas } = require('../js/engine.js');
 const { casos } = JSON.parse(readFileSync(new URL('./casos-in3.json', import.meta.url), 'utf8'));
 
 const fonte = readFileSync(new URL('../data/regras.js', import.meta.url), 'utf8');
@@ -217,4 +217,20 @@ test('migração de planos salvos com as regras antigas', () => {
 test('avaliar aceita plano antigo sem migrar antes', () => {
   const r = avaliar(regras, { aluno: { ingresso: '2027/1' }, producoes: [{ id: 'x', tipo: 'relatorio-tecnico', semestre: '2027/2', situacao: 'planejada' }] });
   assert.equal(r.totais.producao, 1);
+});
+
+test('códigos: Adversarial AL5175, Estágio AL5148, Seminário AL5178', () => {
+  const adv = regras.catalogo.find((d) => d.nome === 'Engenharia de Software Adversarial');
+  assert.deepEqual([adv.id, adv.codigo, adv.observacao], ['AL5175', 'AL5175', undefined]);
+  assert.equal(regras.estagio.codigo, 'AL5148');
+  assert.equal(regras.seminario.codigo, 'AL5178');
+});
+
+test('plano salvo com o id antigo ES-ADVERSARIAL continua abrindo', () => {
+  const antigas = [{ id: 'd1', catalogoId: 'ES-ADVERSARIAL', codigo: '', nome: 'Engenharia de Software Adversarial', creditos: 4, grupo: 'II' }, { id: 'd2', catalogoId: 'AL5084', codigo: 'AL5084' }, { id: 'd3', catalogoId: null, nome: 'Outra fictícia' }];
+  const [a, b, c] = migrarDisciplinas(antigas, regras);
+  assert.deepEqual([a.catalogoId, a.codigo], ['AL5175', 'AL5175']);
+  assert.equal(b, antigas[1]);
+  assert.equal(c, antigas[2]);
+  assert.equal(antigas[0].catalogoId, 'ES-ADVERSARIAL');
 });

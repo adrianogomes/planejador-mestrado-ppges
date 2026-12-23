@@ -306,6 +306,17 @@ function migrarProducao(p, regras) {
   else novo.categoria = '';
   return novo;
 }
+// Disciplinas salvas com um id antigo do catálogo (ex.: ES-ADVERSARIAL, hoje AL5175) passam ao id atual.
+function migrarDisciplinas(lista, regras) {
+  const atual = new Set((regras?.catalogo || []).map((d) => d.id));
+  const porAntigo = {};
+  for (const d of regras?.catalogo || []) for (const a of d.idsAntigos || []) porAntigo[a] = d;
+  return (lista || []).map((x) => {
+    const novo = x && x.catalogoId && !atual.has(x.catalogoId) && porAntigo[x.catalogoId];
+    return novo ? { ...x, catalogoId: novo.id, codigo: x.codigo || novo.codigo } : x;
+  });
+}
+
 function migrarProducoes(lista, regras) {
   let migradas = 0;
   const producoes = (lista || []).map((p) => { const n = migrarProducao(p, regras); if (n !== p) migradas++; return n; });
@@ -606,7 +617,7 @@ function validarRegras(r) {
   return erros;
 }
 
-const api = { parseSemestre, semestreDeIndice, compararSemestres, posicaoNoCurso, situacao, contaNoModo, categoriaProducao, categoriasProducao, valorProducao, valorItemProducao, elegibilidadeProducao, calcularProducoes, migrarProducao, migrarProducoes, avaliar, validarRegras, MODOS };
+const api = { parseSemestre, semestreDeIndice, compararSemestres, posicaoNoCurso, situacao, contaNoModo, categoriaProducao, categoriasProducao, valorProducao, valorItemProducao, elegibilidadeProducao, calcularProducoes, migrarProducao, migrarProducoes, migrarDisciplinas, avaliar, validarRegras, MODOS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else raiz.PPGES = api;
 })(typeof window !== 'undefined' ? window : globalThis);
