@@ -26,6 +26,8 @@
   <a href="#como-rodar-localmente">Rodar localmente</a>
 </p>
 
+<img alt="Página inicial: escolha entre a versão 1 e a versão 2" src="docs/img/01-inicio.png" width="860">
+
 </div>
 
 > **Ferramenta não oficial.** Pode conter erros e não substitui a conferência das normas do programa de pós-graduação. Leia o [aviso importante](#aviso-importante).
@@ -50,8 +52,6 @@
 Aplicação web para alunos de um mestrado profissional em Engenharia de Software montarem o **plano de estudos** e **simularem a integralização dos créditos**: disciplinas, estágio de docência, seminários de andamento, produções que valem créditos e as etapas do título (proficiência, qualificação, defesa e entrega do volume).
 
 O planejador mostra, a cada mudança, quantos créditos o plano soma, o que ainda falta e em que semestre o aluno integraliza. Não há servidor nem cadastro: o plano fica salvo no navegador de quem usa.
-
-![Página inicial: escolha entre a versão 1 e a versão 2](docs/img/01-inicio.png)
 
 ## Duas versões, a mesma conta
 
