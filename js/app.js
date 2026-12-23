@@ -942,7 +942,7 @@ function linhasPorSemestre() {
       const sit = E.situacao(R, KIND[i.kind].cat, i.o.situacao);
       const cod = i.kind === 'est' ? R.estagio.codigo : i.kind === 'sem' ? R.seminario.codigo : '';
       const g = i.kind === 'disc' ? `Grupo ${i.o.grupo}` : NOME_CURTO[i.kind] ? `${NOME_CURTO[i.kind]}${cod ? ` (${cod})` : ''}` : E.categoriaProducao(R, i.o.categoria)?.cat.nome || 'Produção';
-      return { nome: nomeItem(i.kind, i.o), det: `${g} · ${sit.nome}`, cr: sit.dispensa ? 'dispensa' : fmt(creditosItem(i.kind, i.o)) };
+      return { nome: nomeItem(i.kind, i.o), det: `${g} · ${sit.nome}`, cr: sit.dispensa ? 'dispensa' : fmt(creditosItem(i.kind, i.o)), n: sit.conta && !sit.dispensa ? creditosItem(i.kind, i.o) : 0, conta: sit.conta };
     }),
   }));
 }
@@ -971,12 +971,22 @@ function csv() {
 function imprimir() {
   const a = S.plano.aluno, r = S.res;
   const pend = r.checks.filter((c) => !c.limite && !c.ok);
-  $('#impressao').innerHTML = `<h1>Plano de estudos · ${esc(R.programa.sigla)}</h1>
-    <p>${[a.nome && `Aluno(a): ${esc(a.nome)}`, a.orientador && `Orientador(a): ${esc(a.orientador)}`, a.ingresso && `Ingresso: ${a.ingresso}`].filter(Boolean).join(' · ')}</p>
-    <p><strong>${fmt(r.totais.total)} de ${R.creditosTotais} créditos</strong> (${S.modo === 'plano' ? 'todo o plano' : 'só o concluído'}). ${pend.length ? `Pendências: ${pend.map((c) => esc(acaoPendencia(c).t)).join('; ')}.` : 'Nada pendente.'}</p>
-    ${linhasPorSemestre().map((s) => `<h2>${esc(s.titulo)}</h2><table><thead><tr><th>Item</th><th>Detalhe</th><th>Créditos</th></tr></thead><tbody>${s.itens.map((i) => `<tr><td>${esc(i.nome)}</td><td>${esc(i.det)}</td><td>${esc(i.cr)}</td></tr>`).join('') || '<tr><td colspan="3">Nada planejado.</td></tr>'}</tbody></table>`).join('')}
-    <h2>Requisitos</h2><table><tbody>${r.checks.filter((c) => !c.limite).map((c) => `<tr><td>${c.ok ? '✓' : '✗'} ${esc(c.nome)}</td><td>${c.unidade ? `${fmt(c.atual)} de ${c.alvo}` : esc(c.detalhe || '')}</td><td>${esc(c.fonte || '')}</td></tr>`).join('')}</tbody></table>
-    <p class="leg">${esc($('.rodape p').textContent)} Gerado em ${new Date().toLocaleDateString('pt-BR')}.</p>`;
+  const ok = !!r.concluido;
+  const campo = (rot, v) => (v ? `<div><dt>${rot}</dt><dd>${esc(v)}</dd></div>` : '');
+  const sem = (s) => {
+    const soma = s.itens.reduce((t, i) => t + (i.n || 0), 0);
+    return `<section class="imp-sem"><h2>${esc(s.titulo)}${soma ? `<span>${cr(soma)}</span>` : ''}</h2><table><colgroup><col style="width:46%"><col><col style="width:13%"></colgroup><thead><tr><th>Item</th><th>Detalhe</th><th class="imp-n">Créditos</th></tr></thead><tbody>${s.itens.map((i) => `<tr class="${i.cr === '' ? 'imp-marco' : i.conta === false ? 'imp-fora' : ''}"><td>${esc(i.nome)}</td><td>${esc(i.det)}</td><td class="imp-n">${esc(i.cr)}</td></tr>`).join('') || '<tr><td colspan="3" class="imp-vazio">Nada planejado.</td></tr>'}</tbody></table></section>`;
+  };
+  $('#impressao').innerHTML = `<header class="imp-cab">
+      <div><p class="imp-inst">Documento não oficial · simulação de planejamento</p>
+        <h1>Plano de estudos</h1><p class="imp-prog">${esc(R.programa.nome)} · ${esc(R.programa.sigla)}</p></div>
+      <div class="imp-selo${ok ? ' imp-ok' : ''}"><strong>${fmt(r.totais.total)}<small>/${R.creditosTotais}</small></strong><span>créditos · ${S.modo === 'plano' ? 'todo o plano' : 'só o concluído'}</span></div>
+    </header>
+    <dl class="imp-aluno">${campo('Aluno(a)', a.nome)}${campo('Orientador(a)', a.orientador)}${campo('Ingresso', a.ingresso)}</dl>
+    <p class="imp-total${pend.length ? '' : ' imp-ok'}"><strong>${fmt(r.totais.total)} de ${R.creditosTotais} créditos</strong> (${S.modo === 'plano' ? 'todo o plano' : 'só o concluído'}). ${pend.length ? `Pendências: ${pend.map((c) => esc(acaoPendencia(c).t)).join('; ')}.` : 'Nada pendente.'}</p>
+    ${linhasPorSemestre().map(sem).join('')}
+    <section class="imp-req"><h2>Requisitos</h2><table><colgroup><col style="width:36%"><col><col style="width:26%"></colgroup><tbody>${r.checks.filter((c) => !c.limite).map((c) => `<tr><td><span class="imp-marca${c.ok ? ' imp-ok' : ''}">${c.ok ? '✓' : '✗'}</span> ${esc(c.nome)}</td><td>${c.unidade ? `${fmt(c.atual)} de ${c.alvo}` : esc(c.detalhe || '')}</td><td class="imp-fonte">${esc(c.fonte || '')}</td></tr>`).join('')}</tbody></table></section>
+    <p class="imp-leg">${esc($('.rodape p').textContent)} Gerado em ${new Date().toLocaleDateString('pt-BR')}.</p>`;
   try { window.print(); } catch { avisar('Este navegador não deixou imprimir.'); }
 }
 
