@@ -4,175 +4,200 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Planejador do Mestrado · PPGES</title>
-  <meta name="description" content="Monte o plano de estudos do Mestrado Profissional em Engenharia de Software e simule a integralização dos créditos.">
+  <meta name="description" content="Monte o plano de estudos do Mestrado Profissional em Engenharia de Software e simule a integralização dos créditos. Escolha a versão 1 ou a versão 2.">
   <meta name="color-scheme" content="light dark">
   <script>
     try { var t = localStorage.getItem('ppges-planejador:tema'); if (t === '"claro"') document.documentElement.dataset.theme = 'light'; if (t === '"escuro"') document.documentElement.dataset.theme = 'dark'; } catch (e) {}
   </script>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233b5bdb'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8h-4' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234c4fd6'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8h-4' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --fundo: #f3f5f9;
+      --superficie: #ffffff;
+      --superficie-2: #f6f7fb;
+      --borda: #e3e6ee;
+      --texto: #131722;
+      --texto-2: #4b5468;
+      --texto-3: #8a91a3;
+      --primaria: #4c4fd6;
+      --primaria-forte: #3d3fbf;
+      --primaria-suave: #eef0ff;
+      --v2: #35648f;
+      --v2-forte: #2b5478;
+      --v2-suave: #e1eaf2;
+      --sobre: #ffffff;
+      --sombra: 0 1px 2px rgba(17, 24, 39, .04), 0 4px 14px rgba(17, 24, 39, .05);
+      --sombra-alta: 0 2px 4px rgba(17, 24, 39, .05), 0 12px 28px rgba(17, 24, 39, .09);
+      --fonte: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --fonte-titulo: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Display", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --fundo: #0f1117; --superficie: #171a22; --superficie-2: #1f232d; --borda: #2a2f3b;
+        --texto: #eceef4; --texto-2: #aab1c1; --texto-3: #7a8194;
+        --primaria: #8b8ff8; --primaria-forte: #a7aafb; --primaria-suave: #23264b;
+        --v2: #93bbe0; --v2-forte: #b3d0ea; --v2-suave: #24303a;
+        --sobre: #11133a; --sombra: 0 1px 2px rgba(0, 0, 0, .3); --sombra-alta: 0 4px 18px rgba(0, 0, 0, .4);
+        color-scheme: dark;
+      }
+    }
+    :root[data-theme="dark"] {
+      --fundo: #0f1117; --superficie: #171a22; --superficie-2: #1f232d; --borda: #2a2f3b;
+      --texto: #eceef4; --texto-2: #aab1c1; --texto-3: #7a8194;
+      --primaria: #8b8ff8; --primaria-forte: #a7aafb; --primaria-suave: #23264b;
+      --v2: #93bbe0; --v2-forte: #b3d0ea; --v2-suave: #24303a;
+      --sobre: #11133a; --sombra: 0 1px 2px rgba(0, 0, 0, .3); --sombra-alta: 0 4px 18px rgba(0, 0, 0, .4);
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      min-height: 100vh; display: flex; flex-direction: column;
+      background: var(--fundo); color: var(--texto);
+      font-family: var(--fonte); font-size: 16px; line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .topo { background: var(--superficie); border-bottom: 1px solid var(--borda); }
+    .topo-interno, main, .rodape { width: 100%; max-width: 960px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+    .topo-interno { display: flex; align-items: center; gap: 12px; padding-top: 14px; padding-bottom: 14px; }
+    .logo {
+      width: 38px; height: 38px; border-radius: 10px; flex: none;
+      display: grid; place-items: center;
+      background: var(--primaria); color: var(--sobre);
+      font: 700 20px/1 var(--fonte-titulo);
+    }
+    .marca strong { display: block; font: 650 17px/1.2 var(--fonte-titulo); }
+    .marca div span { display: block; font-size: 13px; color: var(--texto-2); }
+
+    main { flex: 1; padding-top: 48px; padding-bottom: 40px; }
+    .chamada { text-align: center; max-width: 620px; margin: 0 auto 32px; }
+    .chamada h1 { font: 700 clamp(26px, 4vw, 34px)/1.2 var(--fonte-titulo); margin: 0 0 10px; letter-spacing: -.01em; }
+    .chamada p { margin: 0; color: var(--texto-2); font-size: 17px; }
+
+    .versoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+    .versao {
+      --cor: var(--primaria); --cor-forte: var(--primaria-forte); --cor-suave: var(--primaria-suave);
+      position: relative; display: flex; flex-direction: column;
+      background: var(--superficie); border: 1px solid var(--borda); border-radius: 14px;
+      box-shadow: var(--sombra); overflow: hidden;
+      transition: box-shadow .15s ease, transform .15s ease, border-color .15s ease;
+    }
+    .versao.v2 { --cor: var(--v2); --cor-forte: var(--v2-forte); --cor-suave: var(--v2-suave); }
+    .versao:hover, .versao:focus-within { box-shadow: var(--sombra-alta); transform: translateY(-2px); border-color: var(--cor); }
+    .ilustra { background: var(--cor-suave); padding: 22px 24px 0; }
+    .ilustra svg { display: block; width: 100%; height: auto; max-height: 150px; }
+    .ilustra .c { fill: var(--superficie); }
+    .ilustra .l { fill: var(--cor); opacity: .28; }
+    .ilustra .f { fill: var(--cor); }
+    .corpo { padding: 20px 24px 24px; display: flex; flex-direction: column; flex: 1; }
+    .selo {
+      align-self: flex-start; font-size: 12px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase;
+      color: var(--cor-forte); background: var(--cor-suave); border-radius: 999px; padding: 3px 10px; margin-bottom: 10px;
+    }
+    .versao h2 { font: 650 21px/1.25 var(--fonte-titulo); margin: 0 0 6px; }
+    .versao p { margin: 0 0 20px; color: var(--texto-2); flex: 1; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 44px; padding: 10px 18px; border-radius: 9px;
+      background: var(--cor); color: var(--sobre); text-decoration: none;
+      font: 600 15px/1.2 var(--fonte);
+    }
+    .btn:hover { background: var(--cor-forte); }
+    .btn:focus-visible { outline: 3px solid var(--cor); outline-offset: 3px; }
+    .btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    /* o cartão inteiro abre a versão, mas só o botão é o link de verdade */
+    .btn::after { content: ""; position: absolute; inset: 0; }
+
+    .nota { text-align: center; color: var(--texto-2); font-size: 14px; margin: 28px auto 0; max-width: 620px; }
+    .rodape { padding-top: 18px; padding-bottom: 28px; border-top: 1px solid var(--borda); color: var(--texto-3); font-size: 13px; }
+    .rodape p { margin: 0; max-width: 760px; }
+    @media (max-width: 520px) {
+      main { padding-top: 32px; }
+      .topo-interno, main, .rodape { padding-left: 16px; padding-right: 16px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .versao { transition: none; } .versao:hover, .versao:focus-within { transform: none; } }
+  </style>
 </head>
 <body>
-  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
-
   <header class="topo">
-    <div class="topo-interno">
-      <div class="marca">
-        <span class="logo" aria-hidden="true">P</span>
-        <div>
-          <h1>Planejador do Mestrado</h1>
-          <p>PPGES · Mestrado Profissional em Engenharia de Software</p>
-        </div>
+    <div class="topo-interno marca">
+      <span class="logo" aria-hidden="true">P</span>
+      <div>
+        <strong>Planejador do Mestrado</strong>
+        <span>PPGES · Mestrado Profissional em Engenharia de Software</span>
       </div>
-
-      <nav class="acoes" aria-label="Ações do plano">
-        <span class="salvo" id="indicador-salvo" title="O plano é salvo sozinho neste navegador">Salvo neste navegador</span>
-        <button type="button" class="btn" data-acao="salvar-arquivo" title="Baixar o plano como arquivo .json, para guardar ou abrir em outro computador">Baixar arquivo</button>
-        <details class="menu">
-          <summary class="btn btn-primario">Exportar</summary>
-          <div class="menu-lista" role="group" aria-label="Exportar">
-            <button type="button" data-acao="pdf"><strong>PDF</strong><small>Para imprimir ou enviar ao orientador</small></button>
-            <button type="button" data-acao="csv"><strong>Planilha (CSV)</strong><small>Abre no Excel</small></button>
-          </div>
-        </details>
-        <details class="menu">
-          <summary class="btn btn-icone" aria-label="Mais opções" title="Mais opções"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></summary>
-          <div class="menu-lista" role="group" aria-label="Mais opções">
-            <button type="button" data-acao="abrir"><strong>Abrir arquivo do plano</strong><small>Um .json baixado antes</small></button>
-            <button type="button" data-acao="tema" id="botao-tema"><strong>Tema</strong><small id="tema-nome">Automático</small></button>
-            <button type="button" data-acao="regras"><strong>Regras do programa</strong><small>Ver ou ajustar as regras usadas</small></button>
-            <button type="button" data-acao="novo-plano" class="menu-perigo"><strong>Começar novo plano</strong><small>Apaga o plano deste navegador</small></button>
-          </div>
-        </details>
-        <input type="file" id="arquivo-plano" accept=".json,application/json" hidden>
-      </nav>
     </div>
   </header>
 
-  <div id="faixa-regras" class="faixa" hidden>
-    <span>Este plano usa <strong>regras personalizadas</strong>, diferentes das oficiais.</span>
-    <button type="button" class="btn btn-pequeno" data-acao="regras">Ver regras</button>
-  </div>
+  <main>
+    <section class="chamada">
+      <h1>Escolha a versão do planejador</h1>
+      <p>As duas seguem as mesmas regras do mestrado e fazem a mesma conta de créditos. Muda o jeito de usar.</p>
+    </section>
 
-  <main id="conteudo" class="layout">
-    <div class="coluna">
-      <p class="aviso-topo" role="note">Ferramenta não oficial, que pode conter erros. Confira sempre as normas do Programa de Pós-Graduação. <a href="#aviso-legal">Leia o aviso</a>.</p>
-      <section class="cartao" id="sec-aluno" aria-labelledby="t-aluno">
-        <header class="cartao-topo">
-          <h2 id="t-aluno">Dados do aluno</h2>
-        </header>
-        <div id="aluno"></div>
-      </section>
+    <div class="versoes">
+      <article class="versao v1">
+        <div class="ilustra" aria-hidden="true">
+          <svg viewBox="0 0 300 130">
+            <rect class="c" x="0" y="0" width="186" height="130" rx="10"/>
+            <rect class="f" x="14" y="14" width="70" height="9" rx="4.5"/>
+            <rect class="l" x="14" y="34" width="158" height="16" rx="5"/>
+            <rect class="l" x="14" y="58" width="158" height="16" rx="5"/>
+            <rect class="f" x="14" y="88" width="56" height="9" rx="4.5"/>
+            <rect class="l" x="14" y="106" width="158" height="16" rx="5"/>
+            <rect class="c" x="198" y="0" width="102" height="130" rx="10"/>
+            <rect class="f" x="210" y="14" width="48" height="9" rx="4.5"/>
+            <circle class="f" cx="216" cy="42" r="5"/><rect class="l" x="226" y="38" width="62" height="8" rx="4"/>
+            <circle class="f" cx="216" cy="62" r="5"/><rect class="l" x="226" y="58" width="62" height="8" rx="4"/>
+            <circle class="l" cx="216" cy="82" r="5"/><rect class="l" x="226" y="78" width="62" height="8" rx="4"/>
+            <circle class="l" cx="216" cy="102" r="5"/><rect class="l" x="226" y="98" width="50" height="8" rx="4"/>
+          </svg>
+        </div>
+        <div class="corpo">
+          <span class="selo">Versão 1</span>
+          <h2>Formulário por seções</h2>
+          <p>Você preenche disciplinas, estágio, seminários e produções em seções, com o painel dos requisitos sempre ao lado.</p>
+          <a class="btn" href="v1/index.html">Abrir a versão 1
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+      </article>
 
-      <section class="cartao" id="sec-disciplinas" aria-labelledby="t-disc">
-        <header class="cartao-topo">
-          <h2 id="t-disc"><span class="ponto cat-disc"></span>Disciplinas</h2>
-          <p class="dica" id="dica-disc"></p>
-        </header>
-        <div id="disciplinas"></div>
-      </section>
-
-      <section class="cartao" id="sec-estagio" aria-labelledby="t-est">
-        <header class="cartao-topo">
-          <h2 id="t-est"><span class="ponto cat-est"></span><span id="nome-estagio">Estágio de Docência</span></h2>
-          <p class="dica" id="dica-est"></p>
-        </header>
-        <div id="estagio"></div>
-      </section>
-
-      <section class="cartao" id="sec-seminario" aria-labelledby="t-sem">
-        <header class="cartao-topo">
-          <h2 id="t-sem"><span class="ponto cat-sem"></span><span id="nome-seminario">Seminário de Andamento</span></h2>
-          <p class="dica" id="dica-sem"></p>
-        </header>
-        <div id="seminarios"></div>
-      </section>
-
-      <section class="cartao" id="sec-producoes" aria-labelledby="t-prod">
-        <header class="cartao-topo">
-          <h2 id="t-prod"><span class="ponto cat-prod"></span>Produções científicas e tecnológicas</h2>
-          <p class="dica" id="dica-prod"></p>
-        </header>
-        <div id="producoes"></div>
-      </section>
-
-      <section class="cartao" id="sec-requisitos" aria-labelledby="t-req">
-        <header class="cartao-topo">
-          <h2 id="t-req">Outros requisitos para o título</h2>
-          <p class="dica">Informe o semestre previsto ou marque como concluído.</p>
-        </header>
-        <div id="requisitos"></div>
-      </section>
+      <article class="versao v2">
+        <div class="ilustra" aria-hidden="true">
+          <svg viewBox="0 0 300 130">
+            <rect class="c" x="0" y="0" width="300" height="38" rx="10"/>
+            <rect class="f" x="14" y="11" width="44" height="16" rx="5"/>
+            <rect class="l" x="70" y="15" width="216" height="8" rx="4"/>
+            <rect class="f" x="70" y="15" width="130" height="8" rx="4"/>
+            <rect class="c" x="0" y="48" width="94" height="82" rx="10"/>
+            <rect class="c" x="103" y="48" width="94" height="82" rx="10"/>
+            <rect class="c" x="206" y="48" width="94" height="82" rx="10"/>
+            <rect class="f" x="10" y="58" width="40" height="7" rx="3.5"/>
+            <rect class="l" x="10" y="74" width="74" height="16" rx="5"/>
+            <rect class="l" x="10" y="96" width="74" height="16" rx="5"/>
+            <rect class="f" x="113" y="58" width="40" height="7" rx="3.5"/>
+            <rect class="l" x="113" y="74" width="74" height="16" rx="5"/>
+            <rect class="l" x="113" y="96" width="74" height="16" rx="5"/>
+            <rect class="f" x="216" y="58" width="40" height="7" rx="3.5"/>
+            <rect class="l" x="216" y="74" width="74" height="16" rx="5"/>
+          </svg>
+        </div>
+        <div class="corpo">
+          <span class="selo">Versão 2</span>
+          <h2>Quadro por semestre</h2>
+          <p>Os créditos aparecem no topo, com o que falta, e o plano fica num quadro com uma coluna para cada semestre.</p>
+          <a class="btn" href="v2/index.html">Abrir a versão 2
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+      </article>
     </div>
 
-    <aside class="painel" id="painel" aria-label="Situação dos requisitos"></aside>
+    <p class="nota">Nada é enviado a servidor: o plano fica salvo no seu navegador. Para guardar uma cópia ou trocar de computador, baixe o arquivo do plano dentro da versão.</p>
   </main>
 
   <footer class="rodape">
-    <div class="aviso-legal" id="aviso-legal">
-      <strong>Aviso importante</strong>
-      <p id="aviso-legal-texto"></p>
-    </div>
-    <p>Seus dados ficam só neste navegador. <span id="versao-regras"></span></p>
+    <p><strong>Ferramenta não oficial.</strong> O planejador é uma ferramenta independente de apoio ao planejamento, pode conter erros e não substitui a conferência das normas do Programa de Pós-Graduação.</p>
   </footer>
-
-  <div id="impressao" aria-hidden="true"></div>
-
-  <dialog id="dlg-regras" class="dialogo" aria-labelledby="t-regras">
-    <div class="dialogo-topo">
-      <h2 id="t-regras">Regras do programa</h2>
-      <button type="button" class="btn btn-icone btn-fantasma" data-regras="fechar" aria-label="Fechar">✕</button>
-    </div>
-    <div class="abas" role="tablist">
-      <button type="button" role="tab" data-aba="producao" aria-selected="true">Produções</button>
-      <button type="button" role="tab" data-aba="catalogo" aria-selected="false">Disciplinas</button>
-      <button type="button" role="tab" data-aba="limites" aria-selected="false">Limites gerais</button>
-      <button type="button" role="tab" data-aba="json" aria-selected="false">JSON</button>
-    </div>
-    <div class="dialogo-corpo" id="regras-corpo"></div>
-    <div class="dialogo-erros" id="regras-erros" role="alert"></div>
-    <div class="dialogo-rodape">
-      <div class="grupo-botoes">
-        <button type="button" class="btn btn-fantasma" data-regras="restaurar">Restaurar oficiais</button>
-        <button type="button" class="btn btn-fantasma" data-regras="importar">Importar arquivo</button>
-        <input type="file" id="arquivo-regras" accept=".json,.js,application/json,text/javascript" hidden>
-      </div>
-      <div class="grupo-botoes">
-        <button type="button" class="btn" data-regras="baixar-json">Baixar .json</button>
-        <button type="button" class="btn" data-regras="baixar-js" title="Arquivo para substituir data/regras.js no site">Baixar regras.js</button>
-        <button type="button" class="btn btn-primario" data-regras="aplicar">Aplicar</button>
-      </div>
-    </div>
-  </dialog>
-
-  <dialog id="dlg-pdf" class="dialogo dialogo-pequeno" aria-labelledby="t-pdf">
-    <div class="dialogo-topo">
-      <h2 id="t-pdf">Gerar PDF do plano</h2>
-      <button type="button" class="btn btn-icone btn-fantasma" data-pdf="fechar" aria-label="Fechar">✕</button>
-    </div>
-    <p class="dica" style="padding: 0 20px;">Como agrupar os componentes no documento?</p>
-    <div class="opcoes-pdf">
-      <label class="opcao-pdf"><input type="radio" name="agrupamento" value="semestre" checked><span><strong>Por semestre</strong><small>Uma tabela para cada semestre do curso, na ordem em que serão cursados.</small></span></label>
-      <label class="opcao-pdf"><input type="radio" name="agrupamento" value="categoria"><span><strong>Por categoria</strong><small>Grupo I, Grupo II, Grupo III, Grupo IV, Estágio, Seminários e Produções, com o mínimo de cada um.</small></span></label>
-    </div>
-    <div class="dialogo-rodape">
-      <span class="dica">Na janela de impressão, escolha “Salvar como PDF”.</span>
-      <div class="grupo-botoes">
-        <button type="button" class="btn btn-fantasma" data-pdf="fechar">Cancelar</button>
-        <button type="button" class="btn btn-primario" data-pdf="gerar">Gerar PDF</button>
-      </div>
-    </div>
-  </dialog>
-
-  <div id="aviso-rapido" class="toast" role="status" aria-live="polite"><span id="aviso-texto"></span><button type="button" class="toast-acao" id="aviso-acao" hidden></button></div>
-  <p id="status-leitor" class="so-leitor" role="status" aria-live="polite"></p>
-  <div class="barra-resumo" id="barra-resumo" hidden></div>
-
-  <script src="data/regras.js"></script>
-  <script src="js/engine.js"></script>
-  <script src="js/util.js"></script>
-  <script src="js/exportar.js"></script>
-  <script src="js/editor-regras.js"></script>
-  <script src="js/app.js"></script>
 </body>
 </html>
