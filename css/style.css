@@ -613,3 +613,29 @@ body[data-modo="atual"] .painel-modo { color: var(--texto-2); }
 .cat-regra summary { cursor: pointer; font-weight: 600; }
 .cat-regra summary small { font-weight: 400; color: var(--texto-3); margin-left: 6px; }
 .tabela-regras .sub-linha td { padding-top: 10px; color: var(--texto-3); }
+
+/* ---------- Semestre no painel, previsão e produções recolhidas ---------- */
+.painel-previsao{margin:10px 0 0;font-size:14px;padding:8px 10px;border-radius:var(--raio-p);background:var(--primaria-suave);color:var(--texto)}
+.tl-dica{margin:-2px 0 6px;font-size:12.5px}
+.linha-tempo li{display:block}
+.linha-tempo details>summary{display:grid;grid-template-columns:92px minmax(0,1fr) 28px;gap:8px;align-items:center;cursor:pointer;list-style:none;border-radius:6px;padding:2px 0}
+.linha-tempo details>summary::-webkit-details-marker{display:none}
+.linha-tempo details>summary:hover .tl-barra{outline:1px solid var(--primaria)}
+.linha-tempo details>summary .tl-rotulo::before{content:"▸";display:inline-block;width:12px;color:var(--texto-3)}
+.linha-tempo details[open]>summary .tl-rotulo::before{content:"▾"}
+.tl-lista{list-style:none;margin:6px 0 10px 12px;padding:8px 10px;border-left:2px solid var(--borda);display:grid;gap:4px;font-size:13px}
+.tl-lista li{display:grid;grid-template-columns:72px minmax(0,1fr) 24px;gap:6px}
+.tl-tipo{color:var(--texto-3);font-size:12px}
+.tl-cr{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.tl-vazio{margin:6px 0 10px 12px}
+.producao-resumo{gap:6px;padding:10px 12px}
+.pr-linha{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pr-texto{flex:1 1 220px;display:grid;gap:2px}
+.pr-texto .dica{margin:0}
+.pr-valor{display:flex;gap:12px;align-items:center}
+.pr-valor span{display:grid;text-align:center;line-height:1.1}
+.pr-valor small{font-size:11px;color:var(--texto-3)}
+.pr-valor b{font-size:17px;font-variant-numeric:tabular-nums}
+.pr-corta b{color:var(--alerta)}
+.pr-motivo{margin:0;font-size:13px;color:var(--alerta)}
+.pr-ajuda{margin:0 0 4px}

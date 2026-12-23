@@ -34,6 +34,8 @@
     grupoAtivo: null,
     resultado: null,
     ementas: new Set(),
+    semAbertos: new Set(),
+    prodAbertas: new Set(), // produções ficam recolhidas; só a que está sendo editada abre
     ultimoSemestre: null, // último semestre escolhido pelo aluno: novos itens entram nele
     salvoEm: null,
   };
@@ -142,7 +144,7 @@
     const it = estado.resultado?.itens[id];
     if (!it) return '';
     if (!it.conta) return `<span class="chip chip-neutro" title="Não conta no modo selecionado">não conta</span>`;
-    if (it.informado != null && it.contabilizado < it.informado) return `<span class="chip chip-alerta">conta ${fmt(it.contabilizado)} de ${fmt(it.informado)}</span>`;
+    if (it.informado != null && it.contabilizado < it.informado) return `<span class="chip chip-alerta">vale ${fmt(it.informado)} · conta ${fmt(it.contabilizado)}</span>`;
     return `<span class="chip chip-ok">conta ${fmt(it.contabilizado)}</span>`;
   }
   function chipConta(id) {
@@ -420,6 +422,28 @@
     }
   }
 
+  // produção recolhida numa linha, com quanto vale, quanto conta e o teto que corta.
+  function resumoProducao(p, cat, cap) {
+    const it = estado.resultado.itens[p.id] || {};
+    const sit = E.situacao(R(), 'producao', p.situacao);
+    const corte = (it.avisos || []).filter((a) => /^Contam /.test(a)).map((a) => a.replace(/^Contam [\d.,]+: /, ''));
+    const outros = (it.avisos || []).filter((a) => !/^Contam /.test(a) && a !== 'Sem semestre definido');
+    const vale = it.informado ?? 0, conta = it.conta ? it.contabilizado : 0;
+    const motivo = corte.length ? `${conta ? 'Não conta tudo' : 'Não conta'}: o ${corte[corte.length - 1]} já está cheio.` : '';
+    return `<article class="producao producao-resumo ${it.conta ? '' : 'item-inativo'}">
+      <div class="pr-linha">
+        <div class="pr-texto"><strong>${esc(p.titulo || '(sem título)')}</strong>
+          <span class="dica">${cat ? `${esc(cap.nome)} › ${esc(cat.nome)}` : 'Escolha a categoria'} · ${esc(p.semestre ? rotuloSemestre(p.semestre) : 'sem semestre')} · ${esc(sit?.nome || '')}</span></div>
+        <div class="pr-valor"><span><small>vale</small><b>${fmt(vale)}</b></span><span class="${conta < vale ? 'pr-corta' : ''}"><small>conta</small><b>${fmt(conta)}</b></span></div>
+        <button type="button" class="btn btn-pequeno" data-acao="prod-abrir" data-id="${esc(p.id)}">Editar</button>
+        <button type="button" class="btn btn-icone btn-fantasma" data-acao="remover" data-col="producoes" data-id="${p.id}" aria-label="Remover produção">✕</button>
+      </div>
+      ${motivo ? `<p class="pr-motivo">${esc(motivo)}</p>` : ''}
+      ${p.migrado ? '<p class="pr-motivo">Convertida das regras antigas: abra para revisar a categoria e os bônus.</p>' : ''}
+      ${outros.length ? `<p class="pr-motivo">${esc(outros.join('. '))}</p>` : ''}
+    </article>`;
+  }
+
   function renderProducoes() {
     const regras = R();
     const P = regras.producao;
@@ -454,11 +478,13 @@
       const percentual = cat?.distribuiCoautores ? `<label class="campo campo-curto"><span>Sua parte (%)</span><input type="number" min="0" max="100" step="1" data-bind="${b('percentual')}" value="${esc(p.percentual ?? '')}" placeholder="100" title="Percentual dos créditos entre os autores discentes do PPGES, indicado pelo orientador (IN III, Art. 3º, § 1º)"></label>` : '';
       const migrado = p.migrado ? `<div class="aviso-migrado"><span>Convertida das regras antigas${p.tipoAntigo ? ` (tipo “${esc(p.tipoAntigo)}”${p.creditosAntigos != null ? `, ${esc(p.creditosAntigos)} cr informados` : ''})` : ''}. Confira a categoria, a classe e os bônus.</span>
           <button type="button" class="btn btn-pequeno" data-acao="revisado" data-id="${esc(p.id)}">Já revisei</button></div>` : '';
+      if (!estado.prodAbertas.has(p.id)) return resumoProducao(p, cat, cap);
       return `<article class="producao ${estado.resultado.itens[p.id]?.conta ? '' : 'item-inativo'}">
         <div class="producao-topo">
           <label class="campo"><span>Capítulo</span><select data-bind="${b('cap')}">${cap ? '' : '<option value="">— escolha —</option>'}${optsCap}</select></label>
           <label class="campo campo-flex"><span>Categoria</span><select data-bind="${b('categoria')}">${cat ? '' : '<option value="">— escolha o capítulo —</option>'}${optsCat}</select></label>
           ${chipConta(p.id)}
+          <button type="button" class="btn btn-pequeno" data-acao="prod-abrir" data-id="${esc(p.id)}">Fechar</button>
           <button type="button" class="btn btn-icone btn-fantasma" data-acao="remover" data-col="producoes" data-id="${p.id}" aria-label="Remover produção">✕</button>
         </div>
         ${migrado}
@@ -479,6 +505,7 @@
     }).join('');
 
     document.getElementById('producoes').innerHTML = `
+      ${outros.length ? `<p class="dica pr-ajuda">Cada produção aparece numa linha. Toque em Editar para mudar as respostas.</p>` : ''}
       ${cards || '<p class="vazio">Nenhuma produção planejada. Produções são opcionais e podem completar os créditos restantes.</p>'}
       <div class="barra-acoes"><button type="button" class="btn btn-pequeno" data-acao="add-producao">+ Adicionar produção</button></div>`;
   }
@@ -539,6 +566,22 @@
     const fim = Math.max(ing.indice + regras.duracaoMaxSemestres - 1, ...usados);
     const ini = Math.min(ing.indice, ...usados);
     const maxTotal = Math.max(8, ...Object.values(res.porSemestre).map((s) => s.total));
+    const p = estado.plano;
+    // tudo o que cai em cada semestre, num só lugar.
+    const doSemestre = (s) => {
+      const linha = (nome, tipo, id) => {
+        const it = res.itens[id];
+        return `<li><span class="tl-tipo">${tipo}</span><span class="tl-nome">${esc(nome)}</span><span class="tl-cr">${it ? (it.conta ? fmt(it.contabilizado) : '—') : ''}</span></li>`;
+      };
+      const l = [
+        ...p.disciplinas.filter((d) => d.semestre === s).map((d) => linha(d.nome || 'Disciplina sem nome', `Grupo ${d.grupo}`, d.id)),
+        ...p.estagio.filter((x) => x.semestre === s).map((x) => linha(regras.estagio.nome, 'Estágio', x.id)),
+        ...p.seminarios.filter((x) => x.semestre === s).map((x) => linha(regras.seminario.nome, 'Seminário', x.id)),
+        ...p.producoes.filter((x) => x.semestre === s).map((x) => linha(x.titulo || 'Produção sem título', 'Produção', x.id)),
+        ...(regras.requisitos || []).filter((q) => p.requisitos[q.id]?.semestre === s).map((q) => `<li><span class="tl-tipo">Etapa</span><span class="tl-nome">${esc(q.nome)}${p.requisitos[q.id].concluido ? ' (concluída)' : ''}</span><span class="tl-cr"></span></li>`),
+      ];
+      return l.length ? `<ul class="tl-lista">${l.join('')}</ul>` : '<p class="dica tl-vazio">Nada planejado neste semestre.</p>';
+    };
     let html = '';
     for (let i = ini; i <= fim; i++) {
       const s = E.semestreDeIndice(i);
@@ -547,13 +590,30 @@
       const fora = pos > regras.duracaoMaxSemestres;
       const seg = Object.keys(COR).filter((k) => d[k] > 0)
         .map((k) => `<span class="${COR[k]}" style="width:${(d[k] / maxTotal) * 100}%" title="${NOME[k]}: ${fmt(d[k])}"></span>`).join('');
-      html += `<li class="${fora ? 'fora-prazo' : ''} ${pos < 1 ? 'antes' : ''}">
-        <span class="tl-rotulo">${pos >= 1 ? `${pos}º` : '—'} <small>${s}</small></span>
+      html += `<li class="${fora ? 'fora-prazo' : ''} ${pos < 1 ? 'antes' : ''}"><details ${estado.semAbertos?.has(s) ? 'open' : ''} data-sem="${s}">
+        <summary><span class="tl-rotulo">${pos >= 1 ? `${pos}º` : '—'} <small>${s}</small></span>
         <span class="tl-barra">${seg}</span>
-        <span class="tl-valor">${fmt(d.total)}</span>
-      </li>`;
+        <span class="tl-valor">${fmt(d.total)}</span></summary>
+        ${doSemestre(s)}
+      </details></li>`;
     }
-    return `<h3 class="painel-sub">Créditos por semestre</h3><ol class="linha-tempo">${html}</ol>`;
+    return `<h3 class="painel-sub">Créditos por semestre </h3><p class="dica tl-dica">Toque num semestre para ver tudo o que cai nele.</p><ol class="linha-tempo">${html}</ol>`;
+  }
+
+  // em que semestre o plano termina (créditos e etapas do título).
+  function previsao(res) {
+    const regras = R();
+    const ing = estado.plano.aluno.ingresso;
+    const sems = Object.keys(res.porSemestre).sort(E.compararSemestres);
+    let acum = 0, fecha = null;
+    for (const s of sems) { acum += res.porSemestre[s].total; if (!fecha && acum >= regras.creditosTotais) fecha = s; }
+    const etapas = ['defesa', 'volume'].map((k) => estado.plano.requisitos?.[k]?.semestre).filter(Boolean);
+    const fim = [fecha, ...etapas].filter(Boolean).sort(E.compararSemestres).pop();
+    if (!fim || !ing || estado.modo !== 'plano') return '';
+    const pos = E.posicaoNoCurso(ing, fim);
+    const pend = res.checks.filter((c) => !c.limite && !c.ok).length;
+    const prazo = pos <= regras.duracaoMaxSemestres ? 'dentro do prazo' : `depois do prazo de ${regras.duracaoMaxSemestres} semestres`;
+    return `<p class="painel-previsao">${pend ? `Seu plano vai até o <strong>${pos}º semestre (${fim})</strong>, mas ainda falta planejar ${pend === 1 ? '1 requisito' : `${pend} requisitos`}.` : `Pelo plano, você integraliza no <strong>${pos}º semestre (${fim})</strong>, ${prazo}.`}</p>`;
   }
 
   function detalhesAbertos() {
@@ -642,6 +702,7 @@
           <div class="anel-caixa">${anel(total.atual, alvo)}<div class="anel-texto"><strong>${fmt(total.atual)}</strong><span>de ${alvo} créditos</span></div></div>
           ${status}
         </div>
+        ${vazio ? '' : previsao(res)}
         <div class="barra-composicao" role="img" aria-label="Composição dos créditos: ${Object.keys(COR).map((k) => `${NOME[k]} ${fmt(comp[k])}`).join(', ')}">${barra}<i class="marca-alvo" style="left:${(alvo / soma) * 100}%"></i></div>
         <ul class="legenda">${legenda}</ul>${excedente}
         ${vazio && estado.modo === 'plano' ? '' : oQueFalta(res)}
@@ -789,8 +850,16 @@
       }
       case 'add-producao': {
         const cat = E.categoriasProducao(regras)[0]?.categorias[0];
-        p.producoes.push({ id: uid(), categoria: cat?.id || '', classes: [], titulo: '', descricao: '', semestre: semestrePadrao(), situacao: 'planejada', qualis: '' });
+        const novoId = uid();
+        p.producoes.push({ id: novoId, categoria: cat?.id || '', classes: [], titulo: '', descricao: '', semestre: semestrePadrao(), situacao: 'planejada', qualis: '' });
+        estado.prodAbertas.add(novoId);
         break;
+      }
+      case 'prod-abrir': {
+        const id = btn.dataset.id;
+        if (estado.prodAbertas.has(id)) estado.prodAbertas.delete(id); else estado.prodAbertas.add(id);
+        render();
+        return;
       }
       case 'revisado': {
         const item = p.producoes.find((x) => x.id === btn.dataset.id);
@@ -879,6 +948,7 @@
     });
     document.getElementById('painel').addEventListener('toggle', (ev) => {
       if (ev.target.matches('.painel-detalhes')) estado.detalhes = ev.target.open;
+      if (ev.target.dataset.sem) { if (ev.target.open) estado.semAbertos.add(ev.target.dataset.sem); else estado.semAbertos.delete(ev.target.dataset.sem); }
     }, true);
     document.getElementById('arquivo-plano').addEventListener('change', async (ev) => {
       const arq = ev.target.files[0];
