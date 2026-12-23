@@ -1,0 +1,1865 @@
+{
+  "observacao": "Dados fictícios. ingresso 2027/1 em todos os casos. esperado.itens = créditos contabilizados por produção depois de todos os tetos.",
+  "casos": [
+    {
+      "id": "C01",
+      "descricao": "Artigo internacional A1",
+      "regra": "Art. 8º, IV",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "artigo",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "internacional"
+          ],
+          "qualis": "A1"
+        }
+      ],
+      "esperado": {
+        "total": 12,
+        "itens": {
+          "a": 12
+        }
+      }
+    },
+    {
+      "id": "C02",
+      "descricao": "Artigo internacional A3, artigo curto",
+      "regra": "Art. 8º, IV e § 3º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "artigo",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "internacional"
+          ],
+          "qualis": "A3",
+          "fatores": [
+            "curto"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 4,
+        "itens": {
+          "a": 4
+        }
+      }
+    },
+    {
+      "id": "C03",
+      "descricao": "Artigo internacional A4 premiado",
+      "regra": "Art. 8º, § 3º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "artigo",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "internacional"
+          ],
+          "qualis": "A4",
+          "fatores": [
+            "premiado"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 9,
+        "itens": {
+          "a": 9
+        }
+      }
+    },
+    {
+      "id": "C04",
+      "descricao": "Internacional A2 curto e premiado: fatores 0,5 e 1,5 juntos, sem arredondar",
+      "regra": "Art. 8º, § 3º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "artigo",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "internacional"
+          ],
+          "qualis": "A2",
+          "fatores": [
+            "curto",
+            "premiado"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 7.5,
+        "itens": {
+          "a": 7.5
+        }
+      }
+    },
+    {
+      "id": "C05",
+      "descricao": "Internacional com Qualis fora de A1 a A4 vale Outros",
+      "regra": "Art. 8º, IV (ambiguidade A5)",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "artigo",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "internacional"
+          ],
+          "qualis": "B1"
+        }
+      ],
+      "esperado": {
+        "total": 4,
+        "itens": {
+          "a": 4
+        }
+      }
+    },
+    {
+      "id": "C06",
+      "descricao": "Internacional A1 premiado: 18 antes do teto, contam 12",
+      "regra": "Art. 8º, § 1º e § 3º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "artigo",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "internacional"
+          ],
+          "qualis": "A1",
+          "fatores": [
+            "premiado"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 12,
+        "itens": {
+          "a": 12
+        }
+      }
+    },
+    {
+      "id": "C07",
+      "descricao": "Três artigos regionais: teto regional de 4",
+      "regra": "Art. 8º, § 1º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "artigo",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "regional"
+          ]
+        },
+        {
+          "id": "b",
+          "categoria": "artigo",
+          "titulo": "Produção fictícia b",
+          "semestre": "2027/2",
+          "classes": [
+            "regional"
+          ]
+        },
+        {
+          "id": "c",
+          "categoria": "artigo",
+          "titulo": "Produção fictícia c",
+          "semestre": "2027/2",
+          "classes": [
+            "regional"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 4,
+        "itens": {
+          "a": 2,
+          "b": 2,
+          "c": 0
+        }
+      }
+    },
+    {
+      "id": "C08",
+      "descricao": "Duas trilhas principais e um workshop nacionais: teto nacional compartilhado de 8",
+      "regra": "Art. 8º, § 1º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "artigo",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "nacional-principal"
+          ]
+        },
+        {
+          "id": "b",
+          "categoria": "artigo",
+          "titulo": "Produção fictícia b",
+          "semestre": "2027/2",
+          "classes": [
+            "nacional-principal"
+          ]
+        },
+        {
+          "id": "c",
+          "categoria": "artigo",
+          "titulo": "Produção fictícia c",
+          "semestre": "2027/2",
+          "classes": [
+            "nacional-workshop"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 8,
+        "itens": {
+          "a": 4,
+          "b": 4,
+          "c": 0
+        }
+      }
+    },
+    {
+      "id": "C09",
+      "descricao": "Artigo regional curto",
+      "regra": "Art. 8º, I e § 3º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "artigo",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "regional"
+          ],
+          "fatores": [
+            "curto"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 1,
+        "itens": {
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "C10",
+      "descricao": "Dois internacionais A3 somam, até o teto internacional de 12",
+      "regra": "Anexo I, Art. 5º, § 3º; Art. 8º, § 1º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "artigo",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "internacional"
+          ],
+          "qualis": "A3"
+        },
+        {
+          "id": "b",
+          "categoria": "artigo",
+          "titulo": "Produção fictícia b",
+          "semestre": "2028/1",
+          "classes": [
+            "internacional"
+          ],
+          "qualis": "A3"
+        }
+      ],
+      "esperado": {
+        "total": 12,
+        "itens": {
+          "a": 8,
+          "b": 4
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "descricao": "Internacional A2 dividido 50% entre dois discentes",
+      "regra": "IN III, Art. 3º, § 1º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "artigo",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "internacional"
+          ],
+          "qualis": "A2",
+          "percentual": 50
+        }
+      ],
+      "esperado": {
+        "total": 5,
+        "itens": {
+          "a": 5
+        }
+      }
+    },
+    {
+      "id": "C12",
+      "descricao": "Artigo sem o orientador como coautor",
+      "regra": "IN III, Art. 2º, § 1º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "artigo",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "internacional"
+          ],
+          "qualis": "A1",
+          "autoria": {
+            "comOrientador": false
+          }
+        }
+      ],
+      "esperado": {
+        "total": 0,
+        "itens": {
+          "a": 0
+        }
+      }
+    },
+    {
+      "id": "C13",
+      "descricao": "Artigo no semestre anterior ao ingresso, com docente do PPGES e alinhado ao projeto",
+      "regra": "IN III, Art. 2º, § 2º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "artigo",
+          "titulo": "Produção fictícia a",
+          "semestre": "2026/2",
+          "classes": [
+            "nacional-principal"
+          ],
+          "autoria": {
+            "comOrientador": false,
+            "docentePPGES": true,
+            "alinhadoProjeto": true
+          }
+        }
+      ],
+      "esperado": {
+        "total": 4,
+        "itens": {
+          "a": 4
+        }
+      }
+    },
+    {
+      "id": "C14",
+      "descricao": "Artigo três semestres antes do ingresso: fora da janela de um ano",
+      "regra": "IN III, Art. 2º, § 2º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "artigo",
+          "titulo": "Produção fictícia a",
+          "semestre": "2025/2",
+          "classes": [
+            "nacional-principal"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 0,
+        "itens": {
+          "a": 0
+        }
+      }
+    },
+    {
+      "id": "C15",
+      "descricao": "Software registrado antes do ingresso: a janela vale só para publicações",
+      "regra": "IN III, Art. 2º (ambiguidade A3)",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "software",
+          "titulo": "Produção fictícia a",
+          "semestre": "2026/2",
+          "classes": [
+            "registro"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 0,
+        "itens": {
+          "a": 0
+        }
+      }
+    },
+    {
+      "id": "C16",
+      "descricao": "Mesmo resultado reapresentado em trilha principal: conta só a maior pontuação",
+      "regra": "Anexo I, Art. 5º, § 1º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "artigo",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "nacional-workshop"
+          ]
+        },
+        {
+          "id": "b",
+          "categoria": "artigo",
+          "titulo": "Produção fictícia b",
+          "semestre": "2028/1",
+          "classes": [
+            "nacional-principal"
+          ],
+          "mesmoItemDe": "a"
+        }
+      ],
+      "esperado": {
+        "total": 4,
+        "itens": {
+          "a": 0,
+          "b": 4
+        }
+      }
+    },
+    {
+      "id": "C17",
+      "descricao": "Livro internacional e capítulo de outro livro: teto de 8",
+      "regra": "Art. 9º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "livro",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "livro-internacional"
+          ]
+        },
+        {
+          "id": "b",
+          "categoria": "livro",
+          "titulo": "Produção fictícia b",
+          "semestre": "2028/1",
+          "classes": [
+            "capitulo"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 8,
+        "itens": {
+          "a": 8,
+          "b": 0
+        }
+      }
+    },
+    {
+      "id": "C18",
+      "descricao": "Livro nacional e capítulo do mesmo livro: só a maior",
+      "regra": "Art. 9º, § 2º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "livro",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "livro-nacional"
+          ]
+        },
+        {
+          "id": "b",
+          "categoria": "livro",
+          "titulo": "Produção fictícia b",
+          "semestre": "2027/2",
+          "classes": [
+            "capitulo"
+          ],
+          "mesmoItemDe": "a"
+        }
+      ],
+      "esperado": {
+        "total": 4,
+        "itens": {
+          "a": 4,
+          "b": 0
+        }
+      }
+    },
+    {
+      "id": "C19",
+      "descricao": "Software com loja e registro (base 2) e três bônus de 2 (teto de bônus 4)",
+      "regra": "Art. 11, § 1º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "software",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "loja",
+            "registro"
+          ],
+          "bonus": [
+            "adocao",
+            "alcance",
+            "premiacao"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 6,
+        "itens": {
+          "a": 6
+        }
+      }
+    },
+    {
+      "id": "C20",
+      "descricao": "Software sem base, só com adoção",
+      "regra": "Art. 11, § 1º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "software",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "bonus": [
+            "adocao"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 0,
+        "itens": {
+          "a": 0
+        }
+      }
+    },
+    {
+      "id": "C21",
+      "descricao": "Dois softwares: conta só o de maior pontuação",
+      "regra": "Anexo I, Art. 5º, § 2º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "software",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "registro"
+          ]
+        },
+        {
+          "id": "b",
+          "categoria": "software",
+          "titulo": "Produção fictícia b",
+          "semestre": "2028/1",
+          "classes": [
+            "loja"
+          ],
+          "bonus": [
+            "prototipo-validado"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 3,
+        "itens": {
+          "a": 0,
+          "b": 3
+        }
+      }
+    },
+    {
+      "id": "C22",
+      "descricao": "Software dividido 50%: 6 viram 3",
+      "regra": "IN III, Art. 3º, § 1º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "software",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "biblioteca"
+          ],
+          "bonus": [
+            "adocao",
+            "impacto"
+          ],
+          "percentual": 50
+        }
+      ],
+      "esperado": {
+        "total": 3,
+        "itens": {
+          "a": 3
+        }
+      }
+    },
+    {
+      "id": "C23",
+      "descricao": "Base de dados com DOI e quatro bônus (teto de bônus 5)",
+      "regra": "Art. 12, § 1º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "base-dados",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "doi"
+          ],
+          "bonus": [
+            "uso-externo",
+            "alcance",
+            "impacto",
+            "premiacao"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 6,
+        "itens": {
+          "a": 6
+        }
+      }
+    },
+    {
+      "id": "C24",
+      "descricao": "Base de dados sem DOI",
+      "regra": "Art. 12, § 1º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "base-dados",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "bonus": [
+            "alcance"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 0,
+        "itens": {
+          "a": 0
+        }
+      }
+    },
+    {
+      "id": "C25",
+      "descricao": "Protocolo com adoção e transferência pelo mesmo ato: um bônus só",
+      "regra": "Art. 13, § 3º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "protocolo",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "protocolo"
+          ],
+          "bonus": [
+            "adocao",
+            "transferencia"
+          ],
+          "mesmoAto": [
+            "adocao",
+            "transferencia"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 4,
+        "itens": {
+          "a": 4
+        }
+      }
+    },
+    {
+      "id": "C26",
+      "descricao": "Protocolo com três bônus de atos distintos (teto de bônus 4)",
+      "regra": "Art. 13, § 1º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "protocolo",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "protocolo"
+          ],
+          "bonus": [
+            "adocao",
+            "impacto",
+            "transferencia"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 6,
+        "itens": {
+          "a": 6
+        }
+      }
+    },
+    {
+      "id": "C27",
+      "descricao": "Patente depositada e depois artigo A3: a patente já ocupa o teto global",
+      "regra": "Art. 14; IN III, Art. 4º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "patente",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "patente"
+          ]
+        },
+        {
+          "id": "b",
+          "categoria": "artigo",
+          "titulo": "Produção fictícia b",
+          "semestre": "2028/1",
+          "classes": [
+            "internacional"
+          ],
+          "qualis": "A3"
+        }
+      ],
+      "esperado": {
+        "total": 12,
+        "itens": {
+          "a": 12,
+          "b": 0
+        }
+      }
+    },
+    {
+      "id": "C28",
+      "descricao": "Três documentos técnicos: teto de 2",
+      "regra": "Art. 15",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "documento-tecnico",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "relatorio"
+          ]
+        },
+        {
+          "id": "b",
+          "categoria": "documento-tecnico",
+          "titulo": "Produção fictícia b",
+          "semestre": "2027/2",
+          "classes": [
+            "manual"
+          ]
+        },
+        {
+          "id": "c",
+          "categoria": "documento-tecnico",
+          "titulo": "Produção fictícia c",
+          "semestre": "2028/1",
+          "classes": [
+            "relatorio"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 2,
+        "itens": {
+          "a": 1,
+          "b": 1,
+          "c": 0
+        }
+      }
+    },
+    {
+      "id": "C29",
+      "descricao": "Produto com lançamento e primeira venda: só a maior faixa",
+      "regra": "Art. 16, § 1º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "produto-tecnologico",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "lancamento",
+            "venda"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 4,
+        "itens": {
+          "a": 4
+        }
+      }
+    },
+    {
+      "id": "C30",
+      "descricao": "Produto com venda, escala, transferência e ganho: 10, contam 8",
+      "regra": "Art. 16, caput e § 2º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "produto-tecnologico",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "venda"
+          ],
+          "bonus": [
+            "escala",
+            "transferencia",
+            "ganho"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 8,
+        "itens": {
+          "a": 8
+        }
+      }
+    },
+    {
+      "id": "C31",
+      "descricao": "Produto só com licenciamento executado: vale 2 como base",
+      "regra": "Art. 16, § 2º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "produto-tecnologico",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "transferencia"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 2,
+        "itens": {
+          "a": 2
+        }
+      }
+    },
+    {
+      "id": "C32",
+      "descricao": "Produto com adoção externa e licenciamento: base 2 e bônus 2",
+      "regra": "Art. 16, § 2º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "produto-tecnologico",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "adocao"
+          ],
+          "bonus": [
+            "transferencia"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 4,
+        "itens": {
+          "a": 4
+        }
+      }
+    },
+    {
+      "id": "C33",
+      "descricao": "Startup com as três classes e fomento: 14, contam 12",
+      "regra": "Art. 17",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "startup",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "formalizacao",
+            "pre-incubacao",
+            "vesting"
+          ],
+          "tracao": true,
+          "bonus": [
+            "fomento"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 12,
+        "itens": {
+          "a": 12
+        }
+      }
+    },
+    {
+      "id": "C34",
+      "descricao": "Startup formalizada sem tração, com fomento",
+      "regra": "Art. 17, parágrafo único (ambiguidade A11)",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "startup",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "formalizacao"
+          ],
+          "tracao": false,
+          "bonus": [
+            "fomento"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 0,
+        "itens": {
+          "a": 0
+        }
+      }
+    },
+    {
+      "id": "C35",
+      "descricao": "Startup em pré-incubação com fomento",
+      "regra": "Art. 17, II e IV",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "startup",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "pre-incubacao"
+          ],
+          "bonus": [
+            "fomento"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 6,
+        "itens": {
+          "a": 6
+        }
+      }
+    },
+    {
+      "id": "C36",
+      "descricao": "Extensão: 20 h e 25 h somam 45 h, 3 blocos",
+      "regra": "Art. 18, parágrafo único",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "extensao",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "horas": 20
+        },
+        {
+          "id": "b",
+          "categoria": "extensao",
+          "titulo": "Produção fictícia b",
+          "semestre": "2028/1",
+          "horas": 25
+        }
+      ],
+      "esperado": {
+        "total": 3,
+        "itens": {
+          "a": 1,
+          "b": 2
+        }
+      }
+    },
+    {
+      "id": "C37",
+      "descricao": "Extensão: 10 h com impacto não dá bônus até completar 15 h",
+      "regra": "Art. 18, parágrafo único",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "extensao",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "horas": 10,
+          "bonus": [
+            "impacto"
+          ]
+        },
+        {
+          "id": "b",
+          "categoria": "extensao",
+          "titulo": "Produção fictícia b",
+          "semestre": "2028/1",
+          "horas": 10
+        }
+      ],
+      "esperado": {
+        "total": 3,
+        "itens": {
+          "a": 0,
+          "b": 3
+        }
+      }
+    },
+    {
+      "id": "C38",
+      "descricao": "Extensão: 80 h com os dois bônus: teto de 4",
+      "regra": "Art. 18, parágrafo único",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "extensao",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "horas": 80,
+          "bonus": [
+            "impacto",
+            "adocao"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 4,
+        "itens": {
+          "a": 4
+        }
+      }
+    },
+    {
+      "id": "C39",
+      "descricao": "WPIES numa edição: participação, trabalho com artigo e palestra (6), teto 5",
+      "regra": "Art. 19",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "wpies",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "edicao": "2027",
+          "criterios": [
+            "participacao",
+            "trabalho-artigo",
+            "palestra"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 5,
+        "itens": {
+          "a": 5
+        }
+      }
+    },
+    {
+      "id": "C40",
+      "descricao": "WPIES em duas edições: 3 + 3, teto 5 no curso",
+      "regra": "Art. 19, § 2º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "wpies",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "edicao": "2027",
+          "criterios": [
+            "participacao",
+            "poster"
+          ]
+        },
+        {
+          "id": "b",
+          "categoria": "wpies",
+          "titulo": "Produção fictícia b",
+          "semestre": "2028/2",
+          "edicao": "2028",
+          "criterios": [
+            "participacao",
+            "trabalho"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 5,
+        "itens": {
+          "a": 3,
+          "b": 2
+        }
+      }
+    },
+    {
+      "id": "C41",
+      "descricao": "WPIES: palestra sem participação comprovada",
+      "regra": "Anexo I, Art. 2º, § 2º (ambiguidade A10)",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "wpies",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "edicao": "2027",
+          "criterios": [
+            "palestra"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 0,
+        "itens": {
+          "a": 0
+        }
+      }
+    },
+    {
+      "id": "C42",
+      "descricao": "WPIES: participação lançada duas vezes na mesma edição",
+      "regra": "Art. 19, § 2º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "wpies",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "edicao": "2027",
+          "criterios": [
+            "participacao"
+          ]
+        },
+        {
+          "id": "b",
+          "categoria": "wpies",
+          "titulo": "Produção fictícia b",
+          "semestre": "2027/2",
+          "edicao": "2027",
+          "criterios": [
+            "participacao"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 1,
+        "itens": {
+          "a": 1,
+          "b": 0
+        }
+      }
+    },
+    {
+      "id": "C43",
+      "descricao": "WPIES: trabalho e pôster na mesma edição contam separados",
+      "regra": "Art. 19, II, III e § 2º (ambiguidade A9)",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "wpies",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "edicao": "2027",
+          "criterios": [
+            "participacao",
+            "trabalho",
+            "poster"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 5,
+        "itens": {
+          "a": 5
+        }
+      }
+    },
+    {
+      "id": "C44",
+      "descricao": "Representação discente e ação de equidade: teto de 1",
+      "regra": "Art. 26",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "representacao",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "representacao-discente"
+          ]
+        },
+        {
+          "id": "b",
+          "categoria": "representacao",
+          "titulo": "Produção fictícia b",
+          "semestre": "2027/2",
+          "classes": [
+            "equidade"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 1,
+        "itens": {
+          "a": 1,
+          "b": 0
+        }
+      }
+    },
+    {
+      "id": "C45",
+      "descricao": "P&D&I e mobilidade internacional: teto compartilhado de 2",
+      "regra": "Art. 22 e Art. 23",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "projeto",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "pdi"
+          ]
+        },
+        {
+          "id": "b",
+          "categoria": "experiencia",
+          "titulo": "Produção fictícia b",
+          "semestre": "2028/1",
+          "classes": [
+            "mobilidade-internacional"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 2,
+        "itens": {
+          "a": 2,
+          "b": 0
+        }
+      }
+    },
+    {
+      "id": "C46",
+      "descricao": "Quatro atividades do PPGES somam 5: teto do capítulo de 4",
+      "regra": "Art. 21",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "representacao",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "representacao-discente"
+          ]
+        },
+        {
+          "id": "b",
+          "categoria": "organizacao-evento",
+          "titulo": "Produção fictícia b",
+          "semestre": "2027/2",
+          "classes": [
+            "organizacao"
+          ]
+        },
+        {
+          "id": "c",
+          "categoria": "mentoria",
+          "titulo": "Produção fictícia c",
+          "semestre": "2027/2",
+          "classes": [
+            "mentoria"
+          ]
+        },
+        {
+          "id": "d",
+          "categoria": "infraestrutura",
+          "titulo": "Produção fictícia d",
+          "semestre": "2028/1",
+          "classes": [
+            "recurso-compartilhado"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 4,
+        "itens": {
+          "a": 1,
+          "b": 1,
+          "c": 1,
+          "d": 1
+        }
+      }
+    },
+    {
+      "id": "C47",
+      "descricao": "Mobilidade nacional e estágio técnico: uma experiência, a maior",
+      "regra": "Art. 23, caput",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "experiencia",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "mobilidade-nacional"
+          ]
+        },
+        {
+          "id": "b",
+          "categoria": "experiencia",
+          "titulo": "Produção fictícia b",
+          "semestre": "2027/2",
+          "classes": [
+            "estagio-tecnico"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 2,
+        "itens": {
+          "a": 0,
+          "b": 2
+        }
+      }
+    },
+    {
+      "id": "C48",
+      "descricao": "Duas comissões de gestão acadêmica: uma entrega no curso",
+      "regra": "Art. 24",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "gestao",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "autoavaliacao"
+          ]
+        },
+        {
+          "id": "b",
+          "categoria": "gestao",
+          "titulo": "Produção fictícia b",
+          "semestre": "2027/2",
+          "classes": [
+            "bolsa"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 1,
+        "itens": {
+          "a": 1,
+          "b": 0
+        }
+      }
+    },
+    {
+      "id": "C49",
+      "descricao": "Com 4 créditos de estágio em docência, as produções ainda chegam a 12 (estágio fora do teto)",
+      "regra": "Anexo I, Art. 20 (A1, decidido)",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 4
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "artigo",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "internacional"
+          ],
+          "qualis": "A1"
+        }
+      ],
+      "esperado": {
+        "total": 12,
+        "itens": {
+          "a": 12
+        }
+      }
+    },
+    {
+      "id": "C50",
+      "descricao": "Artigo A2 e livro nacional: 14, teto global de 12",
+      "regra": "IN III, Art. 4º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "artigo",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "internacional"
+          ],
+          "qualis": "A2"
+        },
+        {
+          "id": "b",
+          "categoria": "livro",
+          "titulo": "Produção fictícia b",
+          "semestre": "2028/1",
+          "classes": [
+            "livro-nacional"
+          ]
+        }
+      ],
+      "esperado": {
+        "total": 12,
+        "itens": {
+          "a": 10,
+          "b": 2
+        }
+      }
+    },
+    {
+      "id": "C51",
+      "descricao": "Outra produção de pesquisa com estimativa de 3 créditos",
+      "regra": "Art. 10 (ambiguidade A12)",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "outras-pesquisa",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "creditosConselho": 3
+        }
+      ],
+      "esperado": {
+        "total": 3,
+        "itens": {
+          "a": 3
+        }
+      }
+    },
+    {
+      "id": "C52",
+      "descricao": "Produção sem vínculo com a dissertação, projeto ou linha do PPGES",
+      "regra": "Anexo I, Art. 1º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "documento-tecnico",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "relatorio"
+          ],
+          "vinculado": false
+        }
+      ],
+      "esperado": {
+        "total": 0,
+        "itens": {
+          "a": 0
+        }
+      }
+    },
+    {
+      "id": "C53",
+      "descricao": "Software não relacionado à Computação",
+      "regra": "IN III, Art. 2º, § 1º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "software",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "registro"
+          ],
+          "autoria": {
+            "computacao": false
+          }
+        }
+      ],
+      "esperado": {
+        "total": 0,
+        "itens": {
+          "a": 0
+        }
+      }
+    },
+    {
+      "id": "C54",
+      "descricao": "Base de dados e protocolo do mesmo benchmark: a maior pontuação",
+      "regra": "Art. 13, § 2º",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "base-dados",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "doi"
+          ],
+          "bonus": [
+            "uso-externo"
+          ]
+        },
+        {
+          "id": "b",
+          "categoria": "protocolo",
+          "titulo": "Produção fictícia b",
+          "semestre": "2027/2",
+          "classes": [
+            "protocolo"
+          ],
+          "bonus": [
+            "adocao"
+          ],
+          "mesmoItemDe": "a"
+        }
+      ],
+      "esperado": {
+        "total": 4,
+        "itens": {
+          "a": 0,
+          "b": 4
+        }
+      }
+    },
+    {
+      "id": "C55",
+      "descricao": "Patente depositada e depois concedida: um pedido só",
+      "regra": "Art. 14, parágrafo único",
+      "opts": {
+        "ingresso": "2027/1",
+        "duracaoMaxSemestres": 4,
+        "estagio": 0
+      },
+      "producoes": [
+        {
+          "id": "a",
+          "categoria": "patente",
+          "titulo": "Produção fictícia a",
+          "semestre": "2027/2",
+          "classes": [
+            "patente"
+          ]
+        },
+        {
+          "id": "b",
+          "categoria": "patente",
+          "titulo": "Produção fictícia b",
+          "semestre": "2028/2",
+          "classes": [
+            "patente"
+          ],
+          "mesmoItemDe": "a"
+        }
+      ],
+      "esperado": {
+        "total": 12,
+        "itens": {
+          "a": 12,
+          "b": 0
+        }
+      }
+    }
+  ]
+}
