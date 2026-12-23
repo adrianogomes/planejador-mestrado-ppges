@@ -9,6 +9,7 @@
   const CHAVE_REGRAS = 'ppges-planejador:regras:v1';
   const CHAVE_MODO = 'ppges-planejador:modo';
   const CHAVE_TEMA = 'ppges-planejador:tema';
+  const CHAVE_ALUNO_ABERTO = 'ppges-planejador:aluno-aberto';
 
   // ---------- Tema claro / escuro ----------
   const TEMAS = ['auto', 'claro', 'escuro'];
@@ -103,6 +104,9 @@
     if (migradas) setTimeout(() => avisar(`${migradas} ${migradas === 1 ? 'produção foi convertida' : 'produções foram convertidas'} para as categorias da IN III atualizada. Confira cada uma em Produções.`, 'info'), 0);
     if (!estado.plano.aluno.ingresso) estado.plano.aluno.ingresso = semestreAtual();
     estado.modo = armazenamento.ler(CHAVE_MODO) === 'atual' ? 'atual' : 'plano';
+    // Dados do aluno: abre recolhido quando o nome já está preenchido, a menos que o aluno tenha escolhido outra coisa.
+    const alunoAberto = armazenamento.ler(CHAVE_ALUNO_ABERTO);
+    estado.alunoAberto = typeof alunoAberto === 'boolean' ? alunoAberto : !String(estado.plano.aluno.nome ?? '').trim();
     aplicarTema(temaAtual());
     document.getElementById('aviso-legal-texto').textContent = window.Util.AVISO_LEGAL;
     ligarEventos();
@@ -191,6 +195,27 @@
         ${selectSemestre('aluno::ingresso', a.ingresso, { rotulo: 'Semestre de ingresso' })}
       </div>
       <label class="campo"><span>Observações</span><textarea rows="2" data-bind="aluno::observacoes">${esc(a.observacoes)}</textarea></label>`;
+    aplicarAlunoAberto();
+  }
+
+  // Recolhido, o cartão mostra só uma linha com nome, ingresso e orientação.
+  function aplicarAlunoAberto() {
+    const a = estado.plano.aluno;
+    const aberto = estado.alunoAberto;
+    document.getElementById('aluno').hidden = !aberto;
+    document.getElementById('sec-aluno').classList.toggle('recolhido', !aberto);
+    document.querySelector('[data-acao="alternar-aluno"]').setAttribute('aria-expanded', String(aberto));
+    const resumo = document.getElementById('resumo-aluno');
+    resumo.hidden = aberto;
+    if (!aberto) {
+      const txt = (v) => String(v ?? '').trim();
+      resumo.textContent = [
+        txt(a.nome) || 'Nome não informado',
+        txt(a.matricula) && `Matrícula ${txt(a.matricula)}`,
+        txt(a.ingresso) && `Ingresso ${txt(a.ingresso)}`,
+        txt(a.orientador) && `Orientação: ${txt(a.orientador)}`,
+      ].filter(Boolean).join(' · ');
+    }
   }
 
   // Ementa: link abaixo do nome; o texto abre numa caixa na largura do cartão.
@@ -878,8 +903,14 @@
       case 'ver-painel':
         document.getElementById('painel').scrollIntoView({ behavior: 'smooth', block: 'start' });
         return;
+      case 'alternar-aluno':
+        estado.alunoAberto = !estado.alunoAberto;
+        armazenamento.gravar(CHAVE_ALUNO_ABERTO, estado.alunoAberto);
+        aplicarAlunoAberto();
+        return;
       case 'novo-plano':
         if (!window.confirm('Começar um plano em branco? O plano atual será apagado deste navegador. Salve um arquivo antes, se quiser guardá-lo.')) return;
+        estado.alunoAberto = true;
         estado.plano = planoVazio();
         estado.plano.aluno.ingresso = semestreAtual();
         estado.ultimoSemestre = null;

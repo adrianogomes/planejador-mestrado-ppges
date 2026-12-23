@@ -9,7 +9,7 @@
   <script>
     try { var t = localStorage.getItem('ppges-planejador:tema'); if (t === '"claro"') document.documentElement.dataset.theme = 'light'; if (t === '"escuro"') document.documentElement.dataset.theme = 'dark'; } catch (e) {}
   </script>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233b5bdb'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8h-4' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234c4fd6'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8h-4' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -29,7 +29,7 @@
         <span class="salvo" id="indicador-salvo" title="O plano é salvo sozinho neste navegador">Salvo neste navegador</span>
         <button type="button" class="btn" data-acao="salvar-arquivo" title="Baixar o plano como arquivo .json, para guardar ou abrir em outro computador">Baixar arquivo</button>
         <details class="menu">
-          <summary class="btn btn-primario">Exportar</summary>
+          <summary class="btn btn-primario"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>Exportar<svg class="ic-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></summary>
           <div class="menu-lista" role="group" aria-label="Exportar">
             <button type="button" data-acao="pdf"><strong>PDF</strong><small>Para imprimir ou enviar ao orientador</small></button>
             <button type="button" data-acao="csv"><strong>Planilha (CSV)</strong><small>Abre no Excel</small></button>
@@ -59,7 +59,8 @@
       <p class="aviso-topo" role="note">Ferramenta não oficial, que pode conter erros. Confira sempre as normas do Programa de Pós-Graduação. <a href="#aviso-legal">Leia o aviso</a>.</p>
       <section class="cartao" id="sec-aluno" aria-labelledby="t-aluno">
         <header class="cartao-topo">
-          <h2 id="t-aluno">Dados do aluno</h2>
+          <h2 id="t-aluno"><button type="button" class="recolher" data-acao="alternar-aluno" aria-expanded="true" aria-controls="aluno"><svg class="recolher-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>Dados do aluno</button></h2>
+          <p class="dica" id="resumo-aluno" hidden></p>
         </header>
         <div id="aluno"></div>
       </section>
