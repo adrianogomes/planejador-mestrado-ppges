@@ -200,3 +200,18 @@ test('migração: produções salvas no formato antigo viram categorias da IN II
   assert.ok(r.itens.d.avisos.some((a) => a.includes('formato antigo')));
   assert.ok(r.itens.k.avisos.some((a) => a.includes('categoria')));
 });
+
+test('códigos: Adversarial AL5175, Estágio AL5148, Seminário AL5178; plano com o id antigo continua abrindo', () => {
+  const d = regras.catalogo.find((x) => x.id === 'AL5175');
+  assert.equal(d.codigo, 'AL5175');
+  assert.equal(d.nome, 'Engenharia de Software Adversarial');
+  assert.equal(d.observacao, undefined);
+  assert.equal(regras.catalogo.some((x) => x.id === 'ES-ADVERSARIAL'), false);
+  assert.equal(regras.estagio.codigo, 'AL5148');
+  assert.equal(regras.seminario.codigo, 'AL5178');
+  const antigo = { aluno: { ingresso: '2027/1' }, disciplinas: [{ id: 'x1', catalogoId: 'ES-ADVERSARIAL', codigo: '', nome: 'Engenharia de Software Adversarial', creditos: 4, grupo: 'II', semestre: '2027/1', situacao: 'planejada' }] };
+  const m = migrarPlano(regras, antigo);
+  assert.deepEqual([m.disciplinas[0].catalogoId, m.disciplinas[0].codigo, m.disciplinas[0].semestre], ['AL5175', 'AL5175', '2027/1']);
+  assert.deepEqual(migrarPlano(regras, m), m);
+  assert.equal(avaliar(regras, m).totais.porGrupo.II, 4);
+});

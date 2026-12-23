@@ -307,8 +307,8 @@ function renderRegras() {
   const cards = [
     [R.creditosTotais, 'créditos no total para integralizar', 'Regimento, Art. 19, I'],
     [D.minimoTotal, `créditos em disciplinas, com pelo menos ${D.minimosPorGrupo.I} no Grupo I (${g('I')}) e ${D.minimosPorGrupo.II} no Grupo II (${g('II')})`, D.fonteMinimosPorGrupo],
-    [`${R.estagio.min} a ${R.estagio.max}`, `créditos de ${R.estagio.nome}${R.estagio.permiteDispensa ? ', com dispensa possível' : ''}`, R.estagio.fonte],
-    [`${R.seminario.min} a ${R.seminario.max}`, `créditos de ${R.seminario.nome}, em até ${R.seminario.maxEdicoes} edições; ${R.seminario.horasPorCredito} horas certificadas valem 1 crédito`, R.seminario.fonte],
+    [`${R.estagio.min} a ${R.estagio.max}`, `créditos de ${R.estagio.nome}${R.estagio.codigo ? ` (${R.estagio.codigo})` : ''}${R.estagio.permiteDispensa ? ', com dispensa possível' : ''}`, R.estagio.fonte],
+    [`${R.seminario.min} a ${R.seminario.max}`, `créditos de ${R.seminario.nome}${R.seminario.codigo ? ` (${R.seminario.codigo})` : ''}, em até ${R.seminario.maxEdicoes} edições; ${R.seminario.horasPorCredito} horas certificadas valem 1 crédito`, R.seminario.fonte],
     [`até ${R.producao.maxCreditos}`, 'créditos por produções científicas e tecnológicas', R.producao.fonte],
     [`até ${D.aproveitamentoMax}`, 'créditos aproveitados de outros cursos', D.fonteAproveitamento],
     [`${R.duracaoMaxSemestres}`, 'semestres de prazo máximo (24 meses)', R.fonteDuracao],
@@ -451,14 +451,14 @@ function formItem(kind, o) {
   }
   if (kind === 'est') {
     const c = R.estagio;
-    return `<label class="campo"><span>Créditos <small>de ${c.min} a ${c.max}</small></span><input type="number" name="creditos" id="f-cr" min="${c.min}" max="${c.max}" step="1" value="${esc(o.creditos ?? c.min)}"></label>
+    return `${c.codigo ? `<p class="ajuda">Código ${esc(c.codigo)}</p>` : ''}<label class="campo"><span>Créditos <small>de ${c.min} a ${c.max}</small></span><input type="number" name="creditos" id="f-cr" min="${c.min}" max="${c.max}" step="1" value="${esc(o.creditos ?? c.min)}"></label>
       ${radiosSit('atividade', o.situacao, 'situacao', (s) => !s.dispensa || c.permiteDispensa)}
       ${c.permiteDispensa ? `<p class="ajuda">Dispensa: ${esc(c.fonteDispensa)}. Cumpre o requisito, mas não soma créditos.</p>` : ''}
       <label class="campo"><span>Descrição <small>opcional</small></span><input type="text" name="descricao" id="f-desc" value="${esc(o.descricao)}" placeholder="Disciplina, turma, supervisor"></label>`;
   }
   if (kind === 'sem') {
     const c = R.seminario;
-    return `<div class="linha"><label class="campo"><span>Horas certificadas <small>opcional</small></span><input type="number" name="horas" id="f-horas" min="0" step="1" value="${esc(o.horas)}"></label>
+    return `${c.codigo ? `<p class="ajuda">Código ${esc(c.codigo)}</p>` : ''}<div class="linha"><label class="campo"><span>Horas certificadas <small>opcional</small></span><input type="number" name="horas" id="f-horas" min="0" step="1" value="${esc(o.horas)}"></label>
       <label class="campo"><span>Créditos <small>de ${c.min} a ${c.max}</small></span><input type="number" name="creditos" id="f-cr" min="${c.min}" max="${c.max}" step="1" value="${esc(o.creditos ?? c.min)}"></label></div>
       <p class="ajuda">Cada ${c.horasPorCredito} horas certificadas valem 1 crédito. Não pode ser aproveitado de outro programa.</p>
       ${radiosSit('atividade', o.situacao, 'situacao', (s) => !s.dispensa)}
@@ -766,7 +766,8 @@ function linhasPorSemestre() {
     itens: itensDoQuadro().filter((i) => (s ? i.semestre === s : !i.semestre)).map((i) => {
       if (i.kind === 'req') return { nome: i.req.nome, det: i.o.concluido ? 'Concluído' : 'Previsto', cr: '' };
       const sit = E.situacao(R, KIND[i.kind].cat, i.o.situacao);
-      const g = i.kind === 'disc' ? `Grupo ${i.o.grupo}` : NOME_CURTO[i.kind] || E.tipoProducao(R, i.o.tipo)?.tipo.nome || '';
+      const cod = i.kind === 'est' ? R.estagio.codigo : i.kind === 'sem' ? R.seminario.codigo : '';
+      const g = i.kind === 'disc' ? `Grupo ${i.o.grupo}` : NOME_CURTO[i.kind] ? `${NOME_CURTO[i.kind]}${cod ? ` (${cod})` : ''}` : E.tipoProducao(R, i.o.tipo)?.tipo.nome || '';
       return { nome: nomeItem(i.kind, i.o), det: `${g} · ${sit.nome}`, cr: sit.dispensa ? 'dispensa' : fmt(creditosItem(i.kind, i.o)) };
     }),
   }));

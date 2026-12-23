@@ -538,9 +538,17 @@ function avaliar(regras, plano, modo = MODOS.plano) {
 
 // ---------- Migração de planos salvos ----------
 // Produções no formato antigo (tipo) viram categoria pela IN III (migrarProducao, acima).
+// Disciplinas cujo id mudou no catálogo (campo "idsAntigos"): atualiza o id e o código.
+function migrarDisciplina(regras, d) {
+  if (!d || typeof d !== 'object' || !d.catalogoId) return d;
+  if ((regras.catalogo || []).some((c) => c.id === d.catalogoId)) return d;
+  const novo = (regras.catalogo || []).find((c) => (c.idsAntigos || []).includes(d.catalogoId));
+  return novo ? { ...d, catalogoId: novo.id, codigo: novo.codigo } : d;
+}
 function migrarPlano(regras, plano) {
   if (!plano || typeof plano !== 'object') return plano;
   const out = { ...plano };
+  if (Array.isArray(plano.disciplinas)) out.disciplinas = plano.disciplinas.map((d) => migrarDisciplina(regras, d));
   if (Array.isArray(plano.producoes)) out.producoes = plano.producoes.map((p) => migrarProducao(regras, p));
   return out;
 }
@@ -604,7 +612,7 @@ function validarRegras(r) {
   return erros;
 }
 
-const api = { migrarProducao, migrarPlano, parseSemestre, semestreDeIndice, compararSemestres, posicaoNoCurso, situacao, contaNoModo, categoriaProducao, valorProducao, creditosDaProducao, calcularProducoes, arvoreProducao, elegibilidadeProducao, avaliar, validarRegras, MODOS };
+const api = { migrarDisciplina, migrarProducao, migrarPlano, parseSemestre, semestreDeIndice, compararSemestres, posicaoNoCurso, situacao, contaNoModo, categoriaProducao, valorProducao, creditosDaProducao, calcularProducoes, arvoreProducao, elegibilidadeProducao, avaliar, validarRegras, MODOS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else raiz.PPGES = api;
 })(typeof window !== 'undefined' ? window : globalThis);
