@@ -166,6 +166,42 @@ function classeSit(sit) {
   if (['cursando', 'andamento', 'submetida', 'aceita'].includes(sit.id)) return 'andamento';
   return '';
 }
+// o que cada categoria da IN III quer dizer, em palavras simples.
+const AJUDA_CAT = {
+  artigo: 'Artigo em evento ou periódico, com o orientador. Vale pela abrangência (regional, nacional, internacional) e, no internacional, pelo Qualis.',
+  livro: 'Livro inteiro ou capítulo com revisão por pares. Até 8 créditos no curso.',
+  'outras-pesquisa': 'Produção de pesquisa que não cabe nas outras. O Conselho define o valor.',
+  software: 'Software registrado, publicado em loja de apps ou biblioteca publicada. Conta só o de maior pontuação no curso; bônus por adoção, usuários, prêmio.',
+  'base-dados': 'Base aberta, com DOI, licença e documentação. Conta só a de maior pontuação; bônus por uso externo e downloads.',
+  protocolo: 'Protocolo, benchmark ou norma aberto e validado por outros. Conta só o de maior pontuação.',
+  patente: 'Patente depositada ou concedida, com você como inventor.',
+  'documento-tecnico': 'Relatório técnico, manual, guia ou arquitetura de referência. Até 2 créditos no curso.',
+  'produto-tecnologico': 'Produto lançado, vendido ou adotado fora da universidade. Conta só o maior, até 8.',
+  startup: 'Empresa formalizada, pré-incubada ou com contrato de vesting. Uma empresa por aluno, até 12.',
+  extensao: 'Ação de extensão. Conta por horas certificadas: cada 15 h vale 1 crédito, até 4 no curso.',
+  wpies: 'Participação no workshop do programa, por edição. Até 5 créditos no curso.',
+  projeto: 'Projeto com financiamento ou cooperação com outra instituição. Atividades no PPGES somam até 4.',
+  experiencia: 'Mobilidade acadêmica ou estágio técnico. Conta só a maior.',
+  gestao: 'Participação em comissão do PPGES. Até 1 crédito.',
+  'organizacao-evento': 'Organização de evento do PPGES. Até 1 crédito.',
+  representacao: 'Representação discente ou ação de inclusão e equidade. Até 1 crédito.',
+  infraestrutura: 'Recurso de pesquisa compartilhado com o grupo. Até 2 créditos.',
+  mentoria: 'Mentoria de graduação ou iniciação científica. Até 1 crédito.',
+};
+const ajudaCat = (id) => (id && AJUDA_CAT[id] ? `${esc(AJUDA_CAT[id])}` : '');
+
+// semestre em que o plano termina (créditos e etapas do título).
+function previsao(r) {
+  if (S.modo !== 'plano' || !S.plano.aluno.ingresso) return '';
+  let acum = 0, fecha = null;
+  for (const s of Object.keys(r.porSemestre).sort(E.compararSemestres)) { acum += r.porSemestre[s].total; if (!fecha && acum >= R.creditosTotais) fecha = s; }
+  const fim = [fecha, S.plano.requisitos?.defesa?.semestre, S.plano.requisitos?.volume?.semestre].filter(Boolean).sort(E.compararSemestres).pop();
+  if (!fim) return '';
+  const p = pos(fim), max = R.duracaoMaxSemestres || 4;
+  const pend = r.checks.filter((c) => !c.limite && !c.ok).length;
+  return `${pend ? `Seu plano vai até o <b>${p}º semestre (${fim})</b>, mas ainda faltam ${pend === 1 ? '1 requisito' : `${pend} requisitos`}.` : `Pelo plano, você integraliza no <b>${p}º semestre (${fim})</b>, ${p <= max ? 'dentro do prazo' : 'depois do prazo'}.`}`;
+}
+
 const tagGrupo = (g) => `<span class="tag" style="--c:${COR_GRUPO[g] || 'var(--g4)'}">Grupo ${esc(g)}</span>`;
 const tagProd = (o) => { const ref = E.categoriaProducao(R, o.categoria); return `<span class="tag" style="--c:var(--prod)" title="${esc(ref ? `${ref.cap.nome} · ${ref.cat.nome}` : 'Produção')}">${esc(ref ? nomeCurtoCat(ref.cat) : 'Produção')}</span>`; };
 const nomeCurtoCat = (cat) => cat.nome.replace(/\s*\(.*\)$/, '').split(' / ')[0];
@@ -197,6 +233,7 @@ function renderResumo() {
   else if (!falta) frase = `Total de créditos atingido, mas ${reqs === 1 ? 'falta 1 requisito' : `faltam ${reqs} requisitos`}.`;
   else frase = `Faltam ${cr(falta)}${reqs ? ` e ${reqs} ${reqs === 1 ? 'requisito' : 'requisitos'}` : ''} para integralizar.`;
   $('#frase').textContent = frase;
+  $('#previsao').innerHTML = previsao(r);
 
   const comp = [['Disciplinas', t.disciplinas, 'var(--teal)'], ['Estágio', t.estagio, 'var(--est)'], ['Seminário', t.seminario, 'var(--sem)'], ['Produções', t.producao, 'var(--prod)']];
   const escala = Math.max(t.total, alvo);
@@ -266,7 +303,10 @@ function acaoPendencia(c) {
   if (c.id === 'total') return { t: `Faltam ${cr(falta)} para chegar a ${c.alvo}`, p: atual ? 'Contando só o que já foi concluído.' : 'Disciplinas, estágio, seminário e produções somam juntos.', act: 'add', b: 'Adicionar' };
   if (c.id.startsWith('grupo-')) {
     const g = c.id.slice(6), gr = R.grupos.find((x) => x.id === g);
-    return { t: `Faltam ${cr(falta)} no Grupo ${g}`, p: `Mínimo de ${c.alvo} em ${gr?.nome || `Grupo ${g}`}.`, act: 'add', extra: `data-grupo="${esc(g)}"`, b: 'Ver disciplinas' };
+    const livre = colunas().filter((x) => x && pos(x) >= pos(semestreAtual()) && pos(x) <= (R.duracaoMaxSemestres || 4)).sort((a, b) => (S.res.porSemestre[a]?.total || 0) - (S.res.porSemestre[b]?.total || 0))[0];
+    const nLivre = S.res.porSemestre[livre]?.total || 0;
+    const dica = livre && !atual ? ` O ${rotuloSem(livre).toLowerCase()} tem ${cr(nLivre)} ${nLivre === 1 ? 'planejado' : 'planejados'}.` : '';
+    return { t: `Faltam ${cr(falta)} no Grupo ${g}`, p: `Mínimo de ${c.alvo} em ${gr?.nome || `Grupo ${g}`}.${dica}`, act: 'add', extra: `data-grupo="${esc(g)}"${livre && !atual ? ` data-sem="${esc(livre)}"` : ''}`, b: 'Ver disciplinas' };
   }
   if (c.id === 'disciplinas') return { t: `Faltam ${cr(falta)} em disciplinas`, p: `Mínimo de ${c.alvo}, sem contar estágio e seminário.`, act: 'add', b: 'Ver disciplinas' };
   if (c.id === 'estagio') return { t: 'Estágio de Docência', p: `De ${R.estagio.min} a ${R.estagio.max} créditos${R.estagio.permiteDispensa ? ', ou dispensa por experiência no ensino superior' : ''}.`, act: 'add', extra: 'data-aba="est"', b: atual ? 'Atualizar' : 'Planejar' };
@@ -282,14 +322,16 @@ function renderQuadro() {
   const max = R.duracaoMaxSemestres || 4;
   const arrastar = matchMedia('(pointer: fine)').matches;
   const ordem = { disc: 0, est: 1, sem: 2, prod: 3, req: 4 };
+  let acum = 0;
   $('#quadro').innerHTML = colunas().map((s) => {
     const p = pos(s);
     const daqui = itens.filter((i) => (s ? i.semestre === s : !i.semestre || idx(i.semestre) == null)).sort((a, b) => ordem[a.kind] - ordem[b.kind]);
     const soma = s ? S.res.porSemestre[s]?.total || 0 : 0;
+    acum += soma;
     const fora = p != null && p > max;
     const titulo = s ? rotuloSem(s) : 'Sem semestre';
     return `<section class="col ${fora ? 'fora' : ''}" data-sem="${esc(s)}" aria-label="${esc(titulo)}${s ? ` (${s})` : ''}">
-      <header class="col-cab"><div><h3>${esc(titulo)}${s === atual ? '<span class="selo agora">Agora</span>' : ''}${fora ? '<span class="selo fora">Fora do prazo</span>' : ''}</h3><p>${s || 'Escolha um semestre para estes itens'}</p></div>
+      <header class="col-cab"><div><h3>${esc(titulo)}${s === atual ? '<span class="selo agora">Agora</span>' : ''}${fora ? '<span class="selo fora">Fora do prazo</span>' : ''}</h3><p>${s ? `${s} · <span class="acum">${fmt(acum)} de ${R.creditosTotais} acumulados</span>` : 'Escolha um semestre para estes itens'}</p></div>
       ${s ? `<div class="cr">${fmt(soma)}<small>${soma === 1 ? 'crédito' : 'créditos'}</small></div>` : ''}</header>
       <ul class="itens">${daqui.length ? daqui.map((i) => cartao(i, arrastar)).join('') : '<li class="vazio">Nada planejado aqui.</li>'}</ul>
       ${s ? `<div class="col-pe"><button type="button" class="btn" data-act="add" data-sem="${s}">+ Adicionar ao ${esc(titulo.toLowerCase())}</button></div>` : ''}
@@ -310,7 +352,7 @@ function cartao(it, arrastar) {
   const conta = info.conta;
   const vale = conta && info.contabilizado < c ? ` · conta ${fmt(info.contabilizado)}` : '';
   const tag = kind === 'disc' ? tagGrupo(o.grupo || R.disciplinas.grupoOutras) : kind === 'prod' ? tagProd(o) : tagTipo(kind);
-  const crTxt = sit.dispensa ? 'dispensa' : `${fmt(c)} cr${vale}`;
+  const crTxt = sit.dispensa ? 'dispensa' : `${cr(c)}${vale}`;
   const alerta = (info.avisos || []).filter((a) => a !== 'Sem semestre definido');
   const nomeSit = sit.nome.replace(' / cancelada', '');
   return `<li><button type="button" class="cartao ${sit.conta ? '' : 'nao-conta'}" data-act="editar" data-kind="${kind}" data-id="${esc(it.id)}" ${drag} aria-label="${esc(nomeItem(kind, o))}, ${esc(crTxt)}, ${esc(nomeSit)}. Editar">
@@ -496,7 +538,7 @@ function formItem(kind, o) {
       return `<optgroup label="${esc(cap.nome)}${cap.teto != null ? ` (até ${cap.teto} no capítulo)` : ''}">${cats.map((c) => `<option value="${c.id}" ${c.id === catSel ? 'selected' : ''}>${esc(c.nome)}${c.teto != null ? ` · até ${c.teto}` : ''}</option>`).join('')}</optgroup>`;
     }).join('');
     const antigo = o.migrado && o.tipoAntigo ? `<p class="caixa alerta">Esta produção veio do formato antigo (${esc(o.tipoAntigo)}${o.creditosAntigos != null ? `, ${esc(o.creditosAntigos)} créditos` : ''}). Confira a categoria, a classe e os bônus pela IN III e salve.</p>` : '';
-    return `${antigo}<label class="campo"><span>Categoria <small>IN III, Anexo I</small></span><select name="categoria" id="f-cat"><option value="" ${catSel ? '' : 'selected'} disabled>Escolha a categoria</option>${opcoes}</select></label>
+    return `${antigo}<label class="campo"><span>Categoria <small>IN III, Anexo I</small></span><select name="categoria" id="f-cat"><option value="" ${catSel ? '' : 'selected'} disabled>Escolha a categoria</option>${opcoes}</select><small id="f-cat-ajuda" class="cat-ajuda">${ajudaCat(catSel)}</small></label>
       <label class="campo"><span>Título</span><input type="text" name="titulo" id="f-titulo" value="${esc(o.titulo)}" placeholder="Ex.: artigo sobre o tema da dissertação"></label>
       <div id="campos-cat">${camposCategoria(catSel, o)}</div>
       ${radiosSit('producao', o.situacao)}
@@ -506,7 +548,7 @@ function formItem(kind, o) {
   return '';
 }
 const marcado = (lista, id) => (lista || []).includes(id) ? 'checked' : '';
-const crTxtCurto = (n) => `${fmt(n)} cr`;
+const crTxtCurto = (n) => cr(n);
 const valorOpcao = (x) => x.porQualis ? `${Object.entries(x.porQualis).map(([q, v]) => `${q} ${fmt(v)}`).join(', ')}; demais ${fmt(x.outros)}` : x.fator != null ? `× ${fmt(x.fator)}` : crTxtCurto(x.creditos);
 function caixas(nome, itens, sel, tipo = 'checkbox') {
   return `<div class="opcoes">${itens.map((x) => `<label><input type="${tipo}" name="${nome}" value="${esc(x.id)}" ${marcado(sel, x.id)}><span>${esc(x.nome)}<small>${esc(valorOpcao(x))}${x.fonte ? ` · ${esc(x.fonte)}` : ''}</small></span></label>`).join('')}</div>`;
@@ -604,15 +646,23 @@ function atualizarValor() {
   const el = $('#f-vale');
   const f = $('#fform');
   if (!el || !f) return;
-  const o = lerProducao(f, { id: '_', semestre: '' });
+  const id = dlg.dataset.item || '_novo';
+  const o = lerProducao(f, { id, semestre: $('#add-sem')?.value || achar('prod', id)?.semestre || '' });
   const ref = E.categoriaProducao(R, o.categoria);
-  if (!ref) { el.textContent = ''; return; }
+  if (!ref) { el.innerHTML = ''; return; }
   const v = E.creditosDaProducao(R, o);
   const { avisos } = E.valorProducao(ref.cat, o);
-  const curso = ref.cat.calculo === 'horas' || ref.cat.calculo === 'edicao' ? ' Somado às outras do curso, o teto pode cortar parte.' : ' Os tetos acima do item podem cortar parte; o quadro mostra quanto conta.';
-  el.textContent = `Este item vale ${cr(v)} sozinho.${curso}${avisos.length ? ` ${avisos.join('. ')}.` : ''}`;
+  // simula o plano com este item para mostrar quanto conta depois dos tetos.
+  const p = clone(S.plano);
+  p.producoes = p.producoes.filter((x) => x.id !== id).concat(o);
+  const it = E.avaliar(R, p, 'plano').itens[id] || { contabilizado: 0, avisos: [] };
+  const conta = it.contabilizado || 0;
+  const cortes = (it.avisos || []).filter((a) => /^Contam /.test(a)).map((a) => a.replace(/^Contam [\d.,]+: /, ''));
+  const curso = ref.cat.calculo === 'horas' || ref.cat.calculo === 'edicao';
+  const motivo = conta < v ? (cortes.length ? `${conta ? 'Não conta tudo' : 'Não conta'}: o ${cortes[cortes.length - 1]} já está cheio.` : 'Parte não conta no seu plano.') : conta > v && curso ? 'Somado às outras do curso.' : v ? 'Conta inteiro no seu plano.' : 'Marque as opções acima para ver o valor.';
+  el.innerHTML = `<span class="vale-conta"><span><small>Este item vale</small><b>${cr(v)}</b></span><span class="${conta < v ? 'corta' : ''}"><small>No seu plano conta</small><b>${cr(conta)}</b></span></span><span class="vale-motivo">${esc(motivo)}${avisos.length ? ` ${esc(avisos.join('. '))}.` : ''}</span>`;
 }
-function trocarCategoria() { const sel = $('#f-cat'); if (sel) { $('#campos-cat').innerHTML = camposCategoria(sel.value, { id: dlg.dataset.item }); atualizarValor(); } }
+function trocarCategoria() { const sel = $('#f-cat'); if (sel) { const aj = $('#f-cat-ajuda'); if (aj) aj.innerHTML = ajudaCat(sel.value); $('#campos-cat').innerHTML = camposCategoria(sel.value, { id: dlg.dataset.item }); atualizarValor(); } }
 function sincronizarHoras() {
   const h = Number($('#f-horas')?.value), hpc = R.seminario.horasPorCredito;
   if (h > 0 && hpc) $('#f-cr').value = Math.max(R.seminario.min, Math.min(R.seminario.max, Math.floor(h / hpc)));
@@ -906,7 +956,7 @@ function resumoTexto() {
   l.push(pend.length ? `O que falta:\n${pend.join('\n')}` : 'Nada pendente.');
   for (const s of linhasPorSemestre()) {
     l.push('', s.titulo);
-    l.push(...(s.itens.length ? s.itens.map((i) => `- ${i.nome} (${[i.cr && `${i.cr} cr`, i.det].filter(Boolean).join(', ')})`) : ['- nada planejado']));
+    l.push(...(s.itens.length ? s.itens.map((i) => `- ${i.nome} (${[i.cr && (i.cr === 'dispensa' ? i.cr : `${i.cr} ${i.cr === '1' ? 'crédito' : 'créditos'}`), i.det].filter(Boolean).join(', ')})`) : ['- nada planejado']));
   }
   l.push('', 'Gerado pelo planejador não oficial. Confira com a secretaria e as normas do programa.');
   return l.join('\n');

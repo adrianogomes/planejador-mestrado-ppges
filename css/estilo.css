@@ -339,3 +339,17 @@ pre.texto { white-space: pre-wrap; background: var(--bg2); padding: 12px; border
 .faixa .cores { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; font-size: 14px; }
 .faixa .cores button { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--ctl); background: var(--card); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .faixa .cores button[aria-pressed=true] { background: var(--sel); color: var(--sel-ink); border-color: var(--sel-ink); }
+
+/* ---------- Previsão, acumulado, ajuda da categoria e vale × conta ---------- */
+.previsao{margin:6px 0 0;font-size:15px}
+.previsao:empty{display:none}
+.col-cab .acum{font-weight:600}
+.cat-ajuda{display:block;margin-top:6px;font-size:14px;line-height:1.4;opacity:.85}
+.cat-ajuda:empty{display:none}
+#f-vale{display:grid;gap:8px}
+.vale-conta{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vale-conta>span{display:grid;line-height:1.15}
+.vale-conta small{font-size:13px;opacity:.75}
+.vale-conta b{font-size:22px}
+.vale-conta .corta b{color:#c2410c}
+.vale-motivo{font-size:14px}

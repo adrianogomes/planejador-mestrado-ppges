@@ -17,6 +17,15 @@ Uma nova interface para o planejador do PPGES, feita do zero em volta de como o 
 - Botão de claro e escuro no topo (lua ou sol). Abre no modo claro e guarda a escolha no navegador.
 - Três paletas de cores: Suave (padrão, clara e neutra), Névoa (azul acinzentada) e Original (a primeira, mais forte). Troque em Mais opções > Cores da página ou na faixa do exemplo. A escolha fica guardada no navegador.
 
+## Ajustes de usabilidade (12/2026)
+
+- Placar diz em que semestre o plano termina e se está no prazo.
+- Cada coluna do quadro mostra os créditos acumulados até aquele semestre.
+- No cadastro de produção, a categoria escolhida vem explicada em palavras simples.
+- Antes de salvar, o formulário mostra quanto a produção vale e quanto conta no plano depois dos tetos, com o teto que corta.
+- A pendência de grupo sugere o semestre mais leve e abre o catálogo nele.
+- "x cr" virou "x créditos" em toda a tela.
+
 ## O que não mudou
 
 - `js/engine.js` e `data/regras.js` são **os mesmos arquivos da versão 1**: as contas são idênticas. Os 13 testes passam (`npm test`).
