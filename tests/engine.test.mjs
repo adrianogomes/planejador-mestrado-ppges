@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const { avaliar, validarRegras, posicaoNoCurso, creditosDaProducao } = require('../js/engine.js');
+const { avaliar, validarRegras, posicaoNoCurso, creditosDaProducao, calcularProducoes, migrarPlano, migrarProducao } = require('../js/engine.js');
 
 const fonte = readFileSync(new URL('../data/regras.js', import.meta.url), 'utf8');
 const regras = JSON.parse(fonte.slice(fonte.indexOf('{'), fonte.lastIndexOf('}') + 1));
@@ -25,10 +25,11 @@ test('regras padrão são válidas', () => {
 
 test('plano completo atinge 24 créditos e mínimos por grupo', () => {
   const p = planoCompleto();
-  p.producoes = [{ id: 'p1', tipo: 'artigo-evento', qualis: 'A3', creditos: 2, situacao: 'planejada', semestre: '2028/1', titulo: 'X' }];
+  p.producoes = [{ id: 'p1', categoria: 'artigo', classes: ['regional'], situacao: 'planejada', semestre: '2028/1', titulo: 'X' }, { id: 'p2', categoria: 'artigo', classes: ['internacional'], qualis: 'A3', fatores: ['curto'], situacao: 'planejada', semestre: '2028/1', titulo: 'Y' }];
   const r = avaliar(regras, p, 'plano');
   assert.equal(r.totais.disciplinas, 22);
-  assert.equal(r.totais.total, 22 + 2 + 2 + 2);
+  assert.equal(r.totais.producao, 2 + 4);
+  assert.equal(r.totais.total, 22 + 2 + 2 + 6);
   assert.ok(chk(r, 'total').ok);
   assert.ok(chk(r, 'grupo-I').ok && chk(r, 'grupo-II').ok);
   assert.ok(chk(r, 'publicacao').ok);
@@ -68,43 +69,6 @@ test('dispensa de estágio atende o requisito sem créditos; seminário não adm
   assert.equal(chk(r, 'seminario').ok, false);
 });
 
-test('produção tecnológica: 1 por tipo e até 4 créditos no grupo', () => {
-  const p = {
-    aluno: { ingresso: '2027/1' },
-    producoes: [
-      { id: 'p1', tipo: 'software', creditos: 3, semestre: '2027/1' },
-      { id: 'p2', tipo: 'software', creditos: 2, semestre: '2027/2' },
-      { id: 'p3', tipo: 'patente', creditos: 4, semestre: '2027/2' },
-    ],
-  };
-  const r = avaliar(regras, p);
-  assert.equal(r.itens.p1.contabilizado, 3);
-  assert.equal(r.itens.p2.contabilizado, 0);
-  assert.equal(r.itens.p3.contabilizado, 1);
-  assert.equal(r.totais.producao, 4);
-});
-
-test('total de produções limitado a 12 créditos', () => {
-  const p = { aluno: { ingresso: '2027/1' }, producoes: [1, 2, 3, 4].map((i) => ({ id: `a${i}`, tipo: 'artigo-periodico', creditos: 4, qualis: 'B1', semestre: '2027/2' })) };
-  const r = avaliar(regras, p);
-  assert.equal(r.totais.producao, 12);
-  assert.equal(r.itens.a4.contabilizado, 0);
-  assert.equal(chk(r, 'publicacao').ok, false);
-});
-
-test('modo de créditos fixo ignora o valor digitado; editável respeita min e max', () => {
-  assert.equal(creditosDaProducao(regras, { tipo: 'relatorio-tecnico', creditos: 9 }), 1);
-  assert.equal(creditosDaProducao(regras, { tipo: 'software', creditos: 9 }), 4);
-  assert.equal(creditosDaProducao(regras, { tipo: 'software' }), 2);
-});
-
-test('modo qualis usa a tabela do tipo', () => {
-  const r2 = structuredClone(regras);
-  r2.producao.grupos[0].tipos[0].creditos = { modo: 'qualis', tabela: { A1: 6, A2: 5 } };
-  assert.equal(creditosDaProducao(r2, { tipo: 'artigo-periodico', qualis: 'A2' }), 5);
-  assert.equal(creditosDaProducao(r2, { tipo: 'artigo-periodico', qualis: 'B1' }), 0);
-});
-
 test('aproveitamento limitado a 24 créditos', () => {
   const p = { aluno: { ingresso: '2027/1' }, disciplinas: Array.from({ length: 7 }, (_, i) => disc(`x${i}`, 'IV', 4, 'aproveitada', '2026/1')) };
   const r = avaliar(regras, p);
@@ -122,9 +86,117 @@ test('aviso para itens depois do 4º semestre', () => {
 test('validarRegras aponta erros', () => {
   const r2 = structuredClone(regras);
   r2.catalogo.push({ id: 'AL5129', nome: 'dup', grupo: 'X', creditos: 4 });
-  r2.producao.grupos[0].tipos[0].creditos = { modo: 'fixo' };
+  r2.producao.capitulos[0].categorias[0].classes[0].creditos = undefined;
+  r2.producao.capitulos[0].categorias[1].calculo = 'livre';
+  r2.producao.capitulos[5].tetosCompartilhados[0].categorias.push('artigo');
   const e = validarRegras(r2);
   assert.ok(e.some((x) => x.includes('repetido')));
   assert.ok(e.some((x) => x.includes('grupo inexistente')));
-  assert.ok(e.some((x) => x.includes('valor')));
+  assert.ok(e.some((x) => x.includes('"creditos"')));
+  assert.ok(e.some((x) => x.includes('"calculo"')));
+  assert.ok(e.some((x) => x.includes('fora do capítulo')));
+});
+
+// ---------- IN III (12/2026), Anexo I ----------
+const { casos } = JSON.parse(readFileSync(new URL('./casos-in3.json', import.meta.url), 'utf8'));
+for (const k of casos) {
+  test(`IN III ${k.id}: ${k.descricao}`, () => {
+    const r = calcularProducoes(regras.producao, k.producoes, k.opts);
+    assert.equal(r.total, k.esperado.total);
+    for (const [id, v] of Object.entries(k.esperado.itens)) assert.equal(r.porItem[id]?.contabilizado ?? 0, v, `item ${id}: ${(r.porItem[id]?.avisos || []).join('; ')}`);
+  });
+}
+
+const prod = (id, categoria, extra = {}) => ({ id, categoria, titulo: `Produção fictícia ${id}`, semestre: '2027/2', situacao: 'planejada', ...extra });
+
+test('estágio em docência fica fora do teto de 12 das produções', () => {
+  assert.equal(regras.producao.estagioContaNoTeto, false);
+  const p = { aluno: { ingresso: '2027/1' }, estagio: [{ id: 'e', creditos: 4, semestre: '2027/2' }], producoes: [prod('a', 'artigo', { classes: ['internacional'], qualis: 'A1' })] };
+  const r = avaliar(regras, p);
+  assert.equal(r.totais.estagio, 4);
+  assert.equal(r.totais.producao, 12);
+  assert.equal(chk(r, 'producao').alvo, 12);
+});
+
+test('avaliar soma produções no total e mostra os tetos de cada nível', () => {
+  const p = { aluno: { ingresso: '2027/1' }, producoes: [
+    prod('r1', 'representacao', { classes: ['representacao-discente'] }),
+    prod('r2', 'representacao', { classes: ['equidade'] }),
+    prod('m', 'mentoria', { classes: ['mentoria'] }),
+    prod('i', 'infraestrutura', { classes: ['recurso-compartilhado'] }),
+    prod('x', 'projeto', { classes: ['pdi'] }),
+  ] };
+  const r = avaliar(regras, p);
+  assert.equal(r.totais.producao, 4); // teto do Cap. VI
+  assert.equal(r.itens.r2.contabilizado, 0);
+  assert.ok(r.itens.r2.avisos.some((a) => a.includes('teto de 1')));
+  const cap = chk(r, 'producao-cap-ppges');
+  assert.equal(cap.alvo, 4);
+  assert.equal(cap.atual, 4);
+  assert.equal(cap.informado, 7);
+  assert.equal(chk(r, 'producao-cat-representacao').atual, 1);
+  assert.ok(r.producao.find((c) => c.id === 'ppges').categorias.some((c) => c.id === 'mentoria'));
+  assert.equal(r.totais.total, 4);
+});
+
+test('situação atual conta só produções com créditos validados', () => {
+  const p = { aluno: { ingresso: '2027/1' }, producoes: [
+    prod('a', 'artigo', { classes: ['regional'], situacao: 'validada' }),
+    prod('b', 'artigo', { classes: ['regional'], situacao: 'aceita' }),
+  ] };
+  assert.equal(avaliar(regras, p, 'plano').totais.producao, 4);
+  assert.equal(avaliar(regras, p, 'atual').totais.producao, 2);
+});
+
+test('publicação para a defesa: artigo Qualis A1 a A4 ou outra produção marcada como relevante', () => {
+  const base = { aluno: { ingresso: '2027/1' } };
+  assert.ok(chk(avaliar(regras, { ...base, producoes: [prod('a', 'artigo', { classes: ['internacional'], qualis: 'A4' })] }), 'publicacao').ok);
+  assert.equal(chk(avaliar(regras, { ...base, producoes: [prod('a', 'artigo', { classes: ['internacional'], qualis: 'A5' })] }), 'publicacao').ok, false);
+  assert.ok(chk(avaliar(regras, { ...base, producoes: [prod('s', 'software', { classes: ['registro'], relevante: true })] }), 'publicacao').ok);
+});
+
+test('creditosDaProducao dá o valor do item sozinho', () => {
+  assert.equal(creditosDaProducao(regras, { categoria: 'artigo', classes: ['internacional'], qualis: 'A2', fatores: ['curto', 'premiado'] }), 7.5);
+  assert.equal(creditosDaProducao(regras, { categoria: 'software', classes: ['registro'], bonus: ['adocao', 'alcance', 'impacto'] }), 6);
+  assert.equal(creditosDaProducao(regras, { categoria: 'extensao', horas: 40, bonus: ['impacto'] }), 4);
+  assert.equal(creditosDaProducao(regras, { categoria: 'wpies', edicao: '2027', criterios: ['participacao', 'poster'] }), 3);
+  assert.equal(creditosDaProducao(regras, { categoria: 'inexistente' }), 0);
+});
+
+test('migração: produções salvas no formato antigo viram categorias da IN III', () => {
+  const antigo = { aluno: { ingresso: '2027/1' }, producoes: [
+    { id: 'a', tipo: 'artigo-periodico', qualis: 'B1', creditos: 4, semestre: '2027/2', situacao: 'planejada', titulo: 'Fictício' },
+    { id: 'b', tipo: 'artigo-evento', qualis: 'A2', creditos: 2, semestre: '2027/2' },
+    { id: 'c', tipo: 'artigo-evento', qualis: 'B3', creditos: 2, semestre: '2027/2' },
+    { id: 'd', tipo: 'software', creditos: 2, semestre: '2027/2' },
+    { id: 'e', tipo: 'relatorio-tecnico', semestre: '2027/2' },
+    { id: 'f', tipo: 'material-didatico', semestre: '2027/2' },
+    { id: 'g', tipo: 'organizacao-evento', semestre: '2027/2' },
+    { id: 'h', tipo: 'representacao-discente', semestre: '2027/2' },
+    { id: 'i', tipo: 'produto-processo', semestre: '2027/2' },
+    { id: 'j', tipo: 'patente', semestre: '2027/2' },
+    { id: 'k', tipo: 'tipo-que-nao-existe', semestre: '2027/2' },
+  ] };
+  const m = migrarPlano(regras, antigo);
+  const by = Object.fromEntries(m.producoes.map((p) => [p.id, p]));
+  assert.deepEqual([by.a.categoria, by.a.classes[0], by.a.qualis], ['artigo', 'internacional', 'B1']);
+  assert.equal(by.b.classes[0], 'internacional');
+  assert.equal(by.c.classes[0], 'nacional-principal');
+  assert.deepEqual([by.d.categoria, by.d.classes.length], ['software', 0]);
+  assert.deepEqual([by.e.categoria, by.e.classes[0]], ['documento-tecnico', 'relatorio']);
+  assert.equal(by.f.classes[0], 'manual');
+  assert.equal(by.g.categoria, 'organizacao-evento');
+  assert.equal(by.h.categoria, 'representacao');
+  assert.equal(by.i.categoria, 'produto-tecnologico');
+  assert.equal(by.j.categoria, 'patente');
+  assert.equal(by.k.categoria, undefined);
+  for (const p of m.producoes) { assert.equal(p.migrado, true); assert.equal(p.tipo, undefined); }
+  assert.equal(by.a.creditosAntigos, 4);
+  assert.equal(by.a.titulo, 'Fictício');
+  assert.deepEqual(migrarPlano(regras, m), m); // roda de novo sem mudar nada
+  assert.equal(migrarProducao(regras, by.a), by.a);
+  const r = avaliar(regras, m);
+  assert.equal(r.itens.d.contabilizado, 0); // software sem base marcada
+  assert.ok(r.itens.d.avisos.some((a) => a.includes('formato antigo')));
+  assert.ok(r.itens.k.avisos.some((a) => a.includes('categoria')));
 });

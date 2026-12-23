@@ -53,7 +53,7 @@ function planoVazio() {
 }
 function normalizar(p) {
   const v = planoVazio();
-  p = p && typeof p === 'object' ? p : {};
+  p = p && typeof p === 'object' ? E.migrarPlano(R, p) : {};
   const lista = (x) => (Array.isArray(x) ? x.filter((i) => i && typeof i === 'object').map((i) => ({ ...i, id: i.id || uid() })) : []);
   return {
     aluno: { ...v.aluno, ...(p.aluno || {}) },
