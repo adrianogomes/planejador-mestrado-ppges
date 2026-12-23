@@ -233,7 +233,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .aba-grupo[aria-selected="true"] { border-color: var(--primaria); background: var(--primaria-suave); box-shadow: inset 0 0 0 1px var(--primaria); }
 .aba-grupo[aria-selected="true"] .aba-contador { color: var(--primaria); }
 .catalogo { list-style: none; margin: 10px 0 0; padding: 0; border: 1px solid var(--borda); border-radius: var(--raio-p); max-height: 320px; overflow: auto; }
-.catalogo-item { display: grid; grid-template-columns: 70px minmax(0, 1fr) 48px auto; gap: 10px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--borda); }
+.catalogo-item { display: grid; grid-template-columns: 70px minmax(0, 1fr) 76px auto; gap: 10px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--borda); }
 .catalogo-item:first-child { border-top: 0; }
 .catalogo-item.escolhida { background: var(--primaria-suave); }
 .catalogo-item .cr { font-size: 13px; color: var(--texto-2); text-align: right; }

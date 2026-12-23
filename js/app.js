@@ -3,6 +3,7 @@
   'use strict';
   const E = window.PPGES;
   const { esc, uid, armazenamento, avisar, listaSemestres, fmt, semestreAtual } = window.Util;
+  const crs = (n) => `${fmt(n)} ${Number(n) === 1 ? 'crédito' : 'créditos'}`;
 
   const CHAVE_PLANO = 'ppges-planejador:plano:v1';
   const CHAVE_REGRAS = 'ppges-planejador:regras:v1';
@@ -219,13 +220,13 @@
       const min = D.minimosPorGrupo?.[g.id];
       let classe = 'g-livre', status = 'sem mínimo';
       if (min != null) {
-        if (cr >= min) { classe = 'g-ok'; status = `✓ mínimo de ${min} cr atingido`; }
-        else { classe = 'g-falta'; status = `faltam ${fmt(min - cr)} cr (mínimo ${min})`; }
+        if (cr >= min) { classe = 'g-ok'; status = `✓ mínimo de ${crs(min)} atingido`; }
+        else { classe = 'g-falta'; status = `faltam ${crs(min - cr)} (mínimo ${min})`; }
       }
       const nomeExtra = g.nome && g.nome !== `Grupo ${g.id}` ? `<small>${esc(g.nome)}</small>` : '';
       return `<button type="button" class="aba-grupo ${classe}" data-acao="grupo" data-grupo="${g.id}" aria-pressed="${g.id === estado.grupoAtivo}">
         <strong>Grupo ${esc(g.id)}</strong>${nomeExtra}
-        <span class="aba-contador">${fmt(cr)} cr${n ? ` · ${n} ${n === 1 ? 'disciplina' : 'disciplinas'}` : ''}</span>
+        <span class="aba-contador">${crs(cr)}${n ? ` · ${n} ${n === 1 ? 'disciplina' : 'disciplinas'}` : ''}</span>
         <span class="aba-status">${status}</span></button>`;
     }).join('');
 
@@ -235,7 +236,7 @@
         <span class="cod">${esc(d.codigo || '—')}</span>
         <span class="nome">${esc(d.nome)}${d.observacao ? ` <small class="obs">${esc(d.observacao)}</small>` : ''}
           <span class="sob-nome">${linkEmenta(`cat:${d.id}`, d.id)}</span></span>
-        <span class="cr">${fmt(d.creditos)} cr</span>
+        <span class="cr">${crs(d.creditos)}</span>
         <button type="button" class="btn btn-pequeno ${ja ? 'btn-fantasma' : ''}" data-acao="${ja ? 'remover-cat' : 'add-disc'}" data-id="${esc(d.id)}" aria-label="${ja ? 'Remover' : 'Adicionar'} ${esc(d.nome)}">${ja ? 'Remover' : '+ Adicionar'}</button>
         ${caixaEmenta(`cat:${d.id}`, d.id)}
       </li>`;
@@ -256,7 +257,7 @@
                 <label class="campo campo-curto"><span>Grupo</span>${grupoSel}</label>
               </div>`
             : `<div class="titulo-disc"><div><span class="cod">${esc(d.codigo || '—')}</span> <strong>${esc(d.nome)}</strong>
-               <span class="chip chip-grupo">Grupo ${esc(d.grupo)}</span> <span class="chip">${fmt(Number(d.creditos) || 0)} cr</span></div>
+               <span class="chip chip-grupo">Grupo ${esc(d.grupo)}</span> <span class="chip">${crs(Number(d.creditos) || 0)}</span></div>
                <div class="sob-nome">${linkEmenta(`plano:${d.id}`, d.catalogoId)}</div></div>`}
         </div>
         ${livre ? '' : caixaEmenta(`plano:${d.id}`, d.catalogoId)}
@@ -278,7 +279,7 @@
     const blocos = [...porSem.entries()].map(([s, ds]) => {
       const cr = ds.reduce((t, d) => t + (estado.resultado.itens[d.id]?.contabilizado || 0), 0);
       return `<div class="sem-bloco">
-        <h4 class="sem-cab"><span>${esc(s ? rotuloSemestre(s) : 'Sem semestre')}</span><span>${ds.length} ${ds.length === 1 ? 'disciplina' : 'disciplinas'} · ${fmt(cr)} cr</span></h4>
+        <h4 class="sem-cab"><span>${esc(s ? rotuloSemestre(s) : 'Sem semestre')}</span><span>${ds.length} ${ds.length === 1 ? 'disciplina' : 'disciplinas'} · ${crs(cr)}</span></h4>
         ${ds.map(linha).join('')}
       </div>`;
     }).join('');
@@ -294,7 +295,7 @@
       <div class="plano-disc">
         <div class="plano-disc-cab">
           <h3>Disciplinas no plano</h3>
-          <span class="plano-disc-resumo"><strong>${itens.length}</strong> ${itens.length === 1 ? 'disciplina' : 'disciplinas'} · <strong>${fmt(totalCr)}</strong> de ${D.minimoTotal} cr em disciplinas</span>
+          <span class="plano-disc-resumo"><strong>${itens.length}</strong> ${itens.length === 1 ? 'disciplina' : 'disciplinas'} · <strong>${fmt(totalCr)}</strong> de ${D.minimoTotal} créditos em disciplinas</span>
         </div>
         ${blocos || '<p class="vazio">Nenhuma disciplina escolhida ainda. Use a lista acima.</p>'}
       </div>`;
@@ -345,7 +346,7 @@
     renderAtividade('seminarios', c, 'seminarios', false);
   }
 
-  const fmtCr = (v) => `${fmt(v)} cr`;
+  const fmtCr = (v) => crs(v);
   const caixa = (bind, marcado, rotulo, extra = '') => `<label class="check"><input type="checkbox" data-bind="${bind}" ${marcado ? 'checked' : ''} ${extra}> ${rotulo}</label>`;
   const temId = (lista, id) => (lista || []).includes(id);
 
@@ -458,9 +459,9 @@
       const b = (campo) => `producoes:${p.id}:${campo}`;
       const ref = E.categoriaProducao(regras, p.categoria);
       const cat = ref?.cat, cap = ref?.cap;
-      const optsCap = capsCats.map(({ cap: c }) => `<option value="${esc(c.id)}" ${c.id === cap?.id ? 'selected' : ''}>${esc(c.nome)}${c.teto != null ? ` · até ${fmt(c.teto)} cr` : ''}</option>`).join('');
+      const optsCap = capsCats.map(({ cap: c }) => `<option value="${esc(c.id)}" ${c.id === cap?.id ? 'selected' : ''}>${esc(c.nome)}${c.teto != null ? ` · até ${crs(c.teto)}` : ''}</option>`).join('');
       const doCap = capsCats.find((x) => x.cap.id === cap?.id)?.categorias || [];
-      const optsCat = doCap.map((c) => `<option value="${esc(c.id)}" ${c.id === cat?.id ? 'selected' : ''}>${esc(c.nome)}${c.teto != null ? ` · até ${fmt(c.teto)} cr` : ''}</option>`).join('');
+      const optsCat = doCap.map((c) => `<option value="${esc(c.id)}" ${c.id === cat?.id ? 'selected' : ''}>${esc(c.nome)}${c.teto != null ? ` · até ${crs(c.teto)}` : ''}</option>`).join('');
       const a = p.autoria || {};
       const pos = E.posicaoNoCurso(estado.plano.aluno.ingresso, p.semestre);
       const anterior = pos != null && pos < 1 && cat?.permiteAnteriorIngresso;
@@ -476,7 +477,7 @@
       const mesmoItem = cat && mesmos.length ? `<label class="campo campo-flex"><span>Mesmo item de</span><select data-bind="${b('mesmoItemDe')}" title="Revisão, nova versão, novo depósito, livro e capítulo do mesmo livro: conta só a maior pontuação">
           <option value="">— é um item próprio —</option>${mesmos.map((x) => `<option value="${esc(x.id)}" ${x.id === p.mesmoItemDe ? 'selected' : ''}>${esc(x.titulo || '(sem título)')}</option>`).join('')}</select></label>` : '';
       const percentual = cat?.distribuiCoautores ? `<label class="campo campo-curto"><span>Sua parte (%)</span><input type="number" min="0" max="100" step="1" data-bind="${b('percentual')}" value="${esc(p.percentual ?? '')}" placeholder="100" title="Percentual dos créditos entre os autores discentes do PPGES, indicado pelo orientador (IN III, Art. 3º, § 1º)"></label>` : '';
-      const migrado = p.migrado ? `<div class="aviso-migrado"><span>Convertida das regras antigas${p.tipoAntigo ? ` (tipo “${esc(p.tipoAntigo)}”${p.creditosAntigos != null ? `, ${esc(p.creditosAntigos)} cr informados` : ''})` : ''}. Confira a categoria, a classe e os bônus.</span>
+      const migrado = p.migrado ? `<div class="aviso-migrado"><span>Convertida das regras antigas${p.tipoAntigo ? ` (tipo “${esc(p.tipoAntigo)}”${p.creditosAntigos != null ? `, ${esc(p.creditosAntigos)} créditos informados` : ''})` : ''}. Confira a categoria, a classe e os bônus.</span>
           <button type="button" class="btn btn-pequeno" data-acao="revisado" data-id="${esc(p.id)}">Já revisei</button></div>` : '';
       if (!estado.prodAbertas.has(p.id)) return resumoProducao(p, cat, cap);
       return `<article class="producao ${estado.resultado.itens[p.id]?.conta ? '' : 'item-inativo'}">
@@ -723,7 +724,7 @@
     const barraResumo = document.getElementById('barra-resumo');
     if (barraResumo) {
       barraResumo.hidden = false;
-      barraResumo.innerHTML = `<span class="br-num"><strong>${fmt(total.atual)}</strong> de ${alvo} cr</span>
+      barraResumo.innerHTML = `<span class="br-num"><strong>${fmt(total.atual)}</strong> de ${alvo} créditos</span>
         <span class="br-pend ${res.concluido ? 'ok' : ''}">${res.concluido ? 'Tudo atendido' : `${res.pendentes} ${res.pendentes === 1 ? 'pendência' : 'pendências'}`}</span>
         <button type="button" class="btn btn-pequeno btn-primario" data-acao="ver-painel">Ver o que falta</button>`;
     }

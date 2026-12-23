@@ -29,7 +29,7 @@
     ];
     if (cat.calculo === 'horas' && p.horas) partes.push(`${p.horas} h`);
     if (cat.calculo === 'edicao' && p.edicao) partes.unshift(`edição ${p.edicao}`);
-    if (cat.calculo === 'conselho' && p.creditosConselho) partes.push(`estimativa ${p.creditosConselho} cr`);
+    if (cat.calculo === 'conselho' && p.creditosConselho) partes.push(`estimativa ${p.creditosConselho} ${Number(p.creditosConselho) === 1 ? 'crédito' : 'créditos'}`);
     if (cat.distribuiCoautores && p.percentual !== undefined && p.percentual !== '' && Number(p.percentual) !== 100) partes.push(`${p.percentual}% dos créditos`);
     return partes.join(' · ');
   }
@@ -98,7 +98,7 @@
     const { regras } = estado;
     const blocos = [];
     const chk = (id) => res.checks.find((c) => c.id === id);
-    const minTxt = (c, rot) => c ? `<span class="p-min ${c.ok ? 'ok' : 'falta'}">${fmt(c.atual)} cr · ${rot} ${fmt(c.alvo)} ${c.ok ? '✓' : '(pendente)'}</span>` : '';
+    const minTxt = (c, rot) => c ? `<span class="p-min ${c.ok ? 'ok' : 'falta'}">${fmt(c.atual)} ${c.atual === 1 ? 'crédito' : 'créditos'} · ${rot} ${fmt(c.alvo)} ${c.ok ? '✓' : '(pendente)'}</span>` : '';
     for (const g of regras.grupos) {
       const itens = linhas.filter((l) => l.categoria === 'Disciplina' && l.grupo === `Grupo ${g.id}`);
       const c = chk(`grupo-${g.id}`);
