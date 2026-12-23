@@ -41,58 +41,60 @@
 
   // ----- abas -----
   function abaProducao() {
-    const P = rascunho.producao;
-    const grupos = P.grupos.map((g, gi) => {
-      const base = `producao.grupos.${gi}`;
-      const tipos = (g.tipos || []).map((t, ti) => {
-        const tb = `${base}.tipos.${ti}`;
-        const m = t.creditos?.modo || 'editavel';
-        const tabela = m === 'qualis'
-          ? campo('Tabela Qualis (ex.: A1=6; A2=5)', `<input type="text" data-tabela="${tb}.creditos.tabela" value="${esc(Object.entries(t.creditos.tabela || {}).map(([k, v]) => `${k}=${v}`).join('; '))}">`, 'campo-flex') : '';
-        return `<tr>
-          <td>${inp(`${tb}.nome`, 'str', 'aria-label="Nome do tipo"')}<small class="id-tipo">id: ${inp(`${tb}.id`, 'str', 'aria-label="Id do tipo" class="id-input"')}</small></td>
-          <td>${inp(`${tb}.maxItens`, 'numnull', 'aria-label="Máximo de itens" min="0"')}</td>
-          <td>${inp(`${tb}.maxCreditos`, 'numnull', 'aria-label="Máximo de créditos do tipo" min="0"')}</td>
-          <td><select data-r="${tb}.creditos.modo" aria-label="Modo de créditos">
-            ${[['editavel', 'Editável'], ['fixo', 'Fixo'], ['qualis', 'Por Qualis']].map(([v, n]) => `<option value="${v}" ${v === m ? 'selected' : ''}>${n}</option>`).join('')}
-          </select></td>
-          <td class="cred-cfg">
-            ${m === 'fixo' ? campo('Valor', inp(`${tb}.creditos.valor`, 'num', 'min="0"'), 'campo-curto') : ''}
-            ${m === 'editavel' ? campo('Padrão', inp(`${tb}.creditos.padrao`, 'numnull', 'min="0"'), 'campo-curto') + campo('Mín.', inp(`${tb}.creditos.min`, 'numnull', 'min="0"'), 'campo-curto') + campo('Máx.', inp(`${tb}.creditos.max`, 'numnull', 'min="0"'), 'campo-curto') : ''}
-            ${tabela}
-          </td>
-          <td class="centro">${inp(`${tb}.qualis`, 'bool', 'aria-label="Pede Qualis"')}</td>
-          <td class="centro">${inp(`${tb}.contaPublicacao`, 'bool', 'aria-label="Conta para o requisito de publicação"')}</td>
-          <td><button type="button" class="btn btn-icone btn-fantasma" data-regras="rm-tipo" data-g="${gi}" data-t="${ti}" aria-label="Remover tipo">✕</button></td>
-        </tr>`;
+    const P = rascunho.producao || {};
+    if (!Array.isArray(P.capitulos)) {
+      return `<p class="dica">As regras carregadas usam o formato antigo de produções (grupos e tipos). Restaure as regras oficiais ou ajuste o bloco "producao" na aba JSON.</p>`;
+    }
+    const linhaItens = (base, chave, titulo) => {
+      const lista = obter(rascunho, `${base}.${chave}`) || [];
+      if (!lista.length) return '';
+      return `<tr class="sub-linha"><td colspan="2"><small>${titulo}</small></td></tr>` + lista.map((x, i) => {
+        const cam = `${base}.${chave}.${i}`;
+        const valor = x.porQualis
+          ? campo('Por Qualis (ex.: A1=12; A2=10)', `<input type="text" data-tabela="${cam}.porQualis" value="${esc(Object.entries(x.porQualis).map(([k, v]) => `${k}=${v}`).join('; '))}">`, 'campo-flex') + campo('Outros', inp(`${cam}.outros`, 'num', 'min="0"'), 'campo-curto')
+          : campo(chave === 'fatores' ? 'Fator' : 'Créditos', inp(`${cam}.${chave === 'fatores' ? 'fator' : 'creditos'}`, 'num', 'min="0" step="0.5"'), 'campo-curto');
+        return `<tr><td>${inp(`${cam}.nome`, 'str', 'aria-label="Nome"')}<small class="id-tipo">id: ${esc(x.id)}</small></td><td class="cred-cfg">${valor}</td></tr>`;
+      }).join('');
+    };
+    const caps = P.capitulos.map((cap, ci) => {
+      const bc = `producao.capitulos.${ci}`;
+      const comp = (cap.tetosCompartilhados || []).map((t, ti) => campo(`Teto compartilhado: ${esc(t.categorias.join(' + '))}`, inp(`${bc}.tetosCompartilhados.${ti}.teto`, 'num', 'min="0"'), 'campo-curto')).join('');
+      const cats = (cap.categorias || []).map((cat, ki) => {
+        const b = `${bc}.categorias.${ki}`;
+        const tetosItem = [
+          campo('Teto da categoria', inp(`${b}.teto`, 'numnull', 'min="0"'), 'campo-curto'),
+          cat.calculo === 'baseBonus' ? campo('Teto da base', inp(`${b}.tetoBase`, 'numnull', 'min="0"'), 'campo-curto') : '',
+          cat.calculo === 'baseBonus' ? campo('Teto dos bônus', inp(`${b}.tetoBonus`, 'numnull', 'min="0"'), 'campo-curto') : '',
+          'tetoPorItem' in cat ? campo('Teto por item', inp(`${b}.tetoPorItem`, 'numnull', 'min="0"'), 'campo-curto') : '',
+          cat.calculo === 'horas' ? campo('Horas por crédito', inp(`${b}.horasPorCredito`, 'num', 'min="1"'), 'campo-curto') + campo('Máx. por horas', inp(`${b}.tetoHoras`, 'numnull', 'min="0"'), 'campo-curto') : '',
+          ...(cat.secoes || []).map((s, si) => campo(`Seção ${esc(s.nome)}`, inp(`${b}.secoes.${si}.teto`, 'numnull', 'min="0"'), 'campo-curto')),
+        ].join('');
+        const itens = ['classes', 'fatores', 'base', 'baseOuBonus', 'bonus', 'criterios']
+          .map((k) => linhaItens(b, k, { classes: 'Classes', fatores: 'Fatores', base: 'Base', baseOuBonus: 'Base ou bônus', bonus: 'Bônus', criterios: 'Critérios por edição' }[k])).join('');
+        return `<details class="cat-regra"><summary>${esc(cat.nome)} <small>${esc(cat.fonte || '')} · cálculo ${esc(cat.calculo)}${cat.acumulo ? `, acúmulo ${esc(cat.acumulo)}` : ''}</small></summary>
+          <div class="grade grade-4">${campo('Nome', inp(`${b}.nome`))}${tetosItem}</div>
+          ${itens ? `<div class="tabela-rolagem"><table class="tabela-regras"><tbody>${itens}</tbody></table></div>` : ''}
+        </details>`;
       }).join('');
       return `<fieldset class="grupo-prod">
-        <legend>Grupo de produção</legend>
+        <legend>${esc(cap.nome)}</legend>
         <div class="grade grade-4">
-          ${campo('Nome do grupo', inp(`${base}.nome`))}
-          ${campo('Id', inp(`${base}.id`), 'campo-curto')}
-          ${campo('Máx. de créditos do grupo', inp(`${base}.maxCreditos`, 'numnull', 'min="0"'), 'campo-curto')}
-          ${campo('Fonte / observação', inp(`${base}.fonte`))}
+          ${campo('Nome do capítulo', inp(`${bc}.nome`))}
+          ${campo('Teto do capítulo', inp(`${bc}.teto`, 'numnull', 'min="0"'), 'campo-curto')}
+          ${comp}
         </div>
-        <div class="tabela-rolagem"><table class="tabela-regras">
-          <thead><tr><th>Tipo</th><th>Máx. itens</th><th>Máx. créd.</th><th>Créditos</th><th>Configuração</th><th>Qualis</th><th title="Conta para o requisito de publicação da defesa">Publ.</th><th></th></tr></thead>
-          <tbody>${tipos || '<tr><td colspan="8" class="vazio">Sem tipos.</td></tr>'}</tbody>
-        </table></div>
-        <div class="barra-acoes">
-          <button type="button" class="btn btn-pequeno" data-regras="add-tipo" data-g="${gi}">+ Tipo</button>
-          <button type="button" class="btn btn-pequeno btn-fantasma" data-regras="rm-grupo" data-g="${gi}">Remover grupo</button>
-        </div>
+        ${cats}
       </fieldset>`;
     }).join('');
     return `
-      <p class="dica">Cada produção tem um tipo, e cada tipo pertence a um grupo. Deixe um limite em branco para “sem limite”. Créditos: <b>Editável</b> (o aluno digita, dentro de mín. e máx.), <b>Fixo</b> (sempre o mesmo valor) ou <b>Por Qualis</b> (valor pela classificação do veículo).</p>
-      <div class="grade grade-3">
-        ${campo('Máximo total de créditos por produção', inp('producao.maxCreditos', 'numnull', 'min="0"'))}
-        ${campo('Fonte', inp('producao.fonte'))}
-        ${campo('Observação mostrada ao aluno', inp('producao.observacao'))}
+      <p class="dica">Produções pela IN III atualizada: capítulos, categorias, seções e tetos em cada nível. Deixe um teto em branco para “sem teto”. Para criar ou remover categorias, classes e bônus, use a aba JSON.</p>
+      <div class="grade grade-4">
+        ${campo('Teto global de produções', inp('producao.tetoGlobal', 'numnull', 'min="0"'), 'campo-curto')}
+        ${campo('Semestres antes do ingresso (publicações)', inp('producao.janelaAnteriorIngresso.semestres', 'num', 'min="0"'), 'campo-curto')}
+        <label class="check">${inp('producao.estagioContaNoTeto', 'bool')} Estágio em docência consome o teto global</label>
+        ${campo('Fonte', inp('producao.fonteTetoGlobal'))}
       </div>
-      ${grupos}
-      <div class="barra-acoes"><button type="button" class="btn btn-pequeno" data-regras="add-grupo">+ Grupo de produção</button></div>`;
+      ${caps}`;
   }
 
   function abaCatalogo() {
@@ -198,17 +200,8 @@
 
   function comando(btn) {
     const c = btn.dataset.regras;
-    const P = rascunho?.producao;
     switch (c) {
       case 'fechar': dlg().close(); return;
-      case 'add-grupo': P.grupos.push({ id: novoId('grupo', P.grupos.map((g) => g.id)), nome: 'Novo grupo', maxCreditos: null, fonte: '', tipos: [] }); break;
-      case 'rm-grupo': P.grupos.splice(+btn.dataset.g, 1); break;
-      case 'add-tipo': {
-        const todos = P.grupos.flatMap((g) => (g.tipos || []).map((t) => t.id));
-        (P.grupos[+btn.dataset.g].tipos ||= []).push({ id: novoId('tipo', todos), nome: 'Novo tipo', maxItens: null, maxCreditos: null, creditos: { modo: 'editavel', padrao: 1, min: 1, max: 4 } });
-        break;
-      }
-      case 'rm-tipo': P.grupos[+btn.dataset.g].tipos.splice(+btn.dataset.t, 1); break;
       case 'add-disc': rascunho.catalogo.push({ id: novoId('disciplina', rascunho.catalogo.map((d) => d.id)), codigo: '', nome: '', creditos: 4, grupo: rascunho.grupos.at(-1).id }); break;
       case 'rm-disc': rascunho.catalogo.splice(+btn.dataset.i, 1); break;
       case 'ler-json': if (lerJsonDaAba() && !mostrarErros().length) avisar('JSON válido.', 'ok'); return;
@@ -255,15 +248,6 @@
       const el = ev.target;
       if (el.dataset.r) {
         definir(rascunho, el.dataset.r, converter(el));
-        if (el.dataset.r.endsWith('.creditos.modo')) {
-          const base = el.dataset.r.replace(/\.modo$/, '');
-          const c = obter(rascunho, base);
-          if (c.modo === 'fixo' && c.valor == null) c.valor = c.padrao ?? 1;
-          if (c.modo === 'editavel' && c.padrao == null) c.padrao = c.valor ?? 1;
-          if (c.modo === 'qualis' && !c.tabela) c.tabela = Object.fromEntries((rascunho.qualis.superiores || []).map((q, i) => [q, Math.max(1, 4 - i)]));
-          render();
-          return;
-        }
       } else if (el.dataset.minGrupo) {
         const m = (rascunho.disciplinas.minimosPorGrupo ||= {});
         if (el.value.trim() === '') delete m[el.dataset.minGrupo];
